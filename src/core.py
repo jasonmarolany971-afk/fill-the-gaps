@@ -1,0 +1,112 @@
+"""Shared code: data access, split, benchmark masks (official scar.py), classical baselines, official metrics."""
+import sys, zlib
+from pathlib import Path
+import numpy as np, pandas as pd
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "starter_kit"))
+import scar                                      # official masking tool (unmodified)
+from evaluate import compute_metrics             # official metrics (unmodified)
+
+# ---------------------------------------------------------------- data
+_cache = {}
+def frames():
+    if "f" not in _cache: _cache["f"] = pd.read_csv(ROOT / "data/split.csv")
+    return _cache["f"]
+def images():
+    if "i" not in _cache:
+        z = np.load(ROOT / "data/images.npz"); _cache["i"] = {k: z[k] for k in z.files}
+    return _cache["i"]
+
+def eval_subset(split, n_per_seq=None):
+    """Evenly spaced frames per sequence (neighbouring frames are near-duplicates)."""
+    f = frames(); f = f[(f.split == split) & f.use]
+    if n_per_seq is None: return f
+    return pd.concat([g.iloc[np.unique(np.linspace(0, len(g) - 1, min(n_per_seq, len(g))).astype(int))] for _, g in f.groupby("seq")])
+
+# ---------------------------------------------------------------- benchmark masks
+def pattern_specs(pattern, f):
+    """Official-tool specs for a pattern at (approximately) missing fraction f."""
+    if pattern == "random_rows": return [("random_rows", {"fraction": f})]
+    if pattern == "random_cols": return [("random_cols", {"fraction": f})]
+    if pattern in ("regular_rows", "regular_cols"):
+        return [(pattern, {"interval": round(1 / f)} if f <= .5 else {"interval": round(1 / (1 - f)), "keep_every": True, "offset": 0})]
+    if pattern == "pixel_runs":                  # every line has runs of 8-16 px; gap sets the fraction
+        g = 12 * (1 - f) / f
+        return [("pixel_runs", {"fraction_lines": 1.0, "length_range": (8, 16), "gap_range": (max(1, int(round(g * .5))), max(1, int(round(g * 1.5))))})]
+    if pattern == "cut": return [("cut", {"frac": 1 - f, "side": "below"})]
+    return scar.RECIPES[pattern] if pattern in scar.RECIPES else [(pattern, {})]
+
+# phase-1 benchmark: (pattern, nominal missing fraction or None for tool defaults)
+BENCH = [(p, f) for p in ("random_rows", "regular_rows", "pixel_runs") for f in (.25, .5, .75)] + \
+        [("random_cols", .25), ("cut", .25), ("lakes", None), ("blobs", None), ("lines", None),
+         ("fibonacci", None), ("geometric", None), ("stem_mixed", None)]
+
+def bench_mask(key, shape, pattern, f, seed=1000):
+    s = zlib.crc32(f"{key}|{pattern}|{f}|{seed}".encode())      # reproducible, different for every image
+    m = scar.make_mask(shape, pattern_specs(pattern, f), seed=s)
+    if m.all(): raise ValueError("everything masked")
+    return m
+
+# ---------------------------------------------------------------- classical baselines: fn(img_with_nan, mask) -> filled
+def _fill1d(x, m, kind):
+    """Interpolate each column (slow-scan axis) of x over rows; NaN if a column has no data."""
+    from scipy.interpolate import PchipInterpolator, CubicSpline
+    out = np.where(m, np.nan, x).astype(float); H = len(x); r = np.arange(H)
+    groups = {}
+    for c in range(x.shape[1]): groups.setdefault(m[:, c].tobytes(), []).append(c)
+    for cols in groups.values():
+        k = ~m[:, cols[0]]; n = k.sum(); rk = r[k]
+        if n == 0 or n == H: continue
+        Y = x[k][:, cols]; lo, hi = rk[0], rk[-1]; q = np.clip(r, lo, hi)       # nearest extrapolation
+        if n == 1: v = np.repeat(Y, H, 0)
+        elif kind == "linear" or n < 4:
+            i = np.clip(np.searchsorted(rk, q, "right") - 1, 0, n - 2); t = ((q - rk[i]) / (rk[i + 1] - rk[i]))[:, None]
+            v = Y[i] * (1 - t) + Y[i + 1] * t
+        else: v = CubicSpline(rk, Y, axis=0)(q)
+        out[np.ix_(~k, cols)] = v[~k]
+    return out
+
+def interp_lines(x, m, kind="linear"):
+    """Line-wise interpolation along the slow-scan axis; columns with no data fall back to along-row."""
+    a = _fill1d(x, m, kind)
+    if np.isnan(a).any():
+        b = np.isnan(a); a = _fill1d(np.where(b, 0, a).T, b.T, kind).T
+    return np.where(np.isnan(a), x[~m].mean(), a)
+
+def biharmonic(x, m):
+    from skimage.restoration import inpaint_biharmonic
+    lo, s = x[~m].min(), np.ptp(x[~m]) or 1
+    return inpaint_biharmonic(np.where(m, 0, (x - lo) / s), m) * s + lo
+
+def cv_inpaint(x, m, flag):
+    import cv2
+    lo, s = x[~m].min(), np.ptp(x[~m]) or 1
+    u = np.where(m, 0, (x - lo) / s * 65535).astype(np.uint16)
+    return cv2.inpaint(u, m.astype(np.uint8), 3, flag).astype(float) / 65535 * s + lo
+
+def fourier_pocs(x, m, n_iter=150):
+    """Periodic baseline (STEM): iterative FFT soft-thresholding with a decreasing threshold and exact
+    re-insertion of measured pixels. Only strong spatial frequencies (lattice peaks) survive early on.
+    Mirror-free periodic padding is avoided by extending with reflection."""
+    mu = x[~m].mean(); y = np.where(m, 0, x - mu); p = 16
+    M = np.pad(m, p, mode="reflect"); Y = np.pad(y, p, mode="reflect"); z = Y.copy()
+    F = np.abs(np.fft.fft2(Y)); tmax = np.sort(F.ravel())[-2]; noise = np.median(F)
+    for t in np.geomspace(tmax, max(noise * 2, tmax * 1e-3), n_iter):
+        G = np.fft.fft2(z); A = np.abs(G); z = np.real(np.fft.ifft2(G * np.maximum(1 - t / np.maximum(A, 1e-12), 0)))
+        last = z; z = np.where(M, z, Y)
+    return last[p:-p, p:-p] + mu
+
+BASELINES = {
+    "linear": lambda x, m: interp_lines(x, m, "linear"),
+    "cubic": lambda x, m: interp_lines(x, m, "cubic"),
+    "biharmonic": biharmonic,
+    "telea": lambda x, m: cv_inpaint(x, m, 0x1),
+    "navier_stokes": lambda x, m: cv_inpaint(x, m, 0x0),
+    "fourier_pocs": fourier_pocs,
+}
+
+def run_fill(fn, gt, m):
+    """Hide the truth (NaN) before calling the method, then copy measured pixels back exactly."""
+    x = np.where(m, 0, gt).astype(float)           # zeros, so no method can peek at the truth
+    r = fn(x, m); assert np.isfinite(r).all()
+    return np.where(m, r, gt)
