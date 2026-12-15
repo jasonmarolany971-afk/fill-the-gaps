@@ -8,7 +8,7 @@ SPLIT={"S1_0604":"train","S2_0605":"val","S3_0609":"train","S4_0616":"test","S5_
 for _,r in inv.iterrows():
     f=r.file; a=np.asarray(scar.read_image(R/"data/raw/Images"/f)); a=a if a.ndim==2 else a[...,0]
     a=a.astype(np.float32)
-    n=int(re.match(r"(\d+)",f)[1]) if not f.startswith("20") else int(r["index"])
+    n=int(re.match(r"(\d+)",f)[1]) if not f.startswith("202") else int(r["index"])
     s=("S1_0604" if f.startswith("2020-06-04") else "S2_0605" if f.startswith("2020-06-05") else "S3_0609" if re.match("2020-06-(09|10|11)",f)
        else "S4_0616" if f.startswith("2020-06-1") else "E_2022" if f.startswith("2022") else "S6_dense" if "(" in f else "S5_NNN" if a.shape==(200,300) else "S7_NN")
     rep=float((np.abs(np.diff(a,axis=0)).max(1)==0).mean())
