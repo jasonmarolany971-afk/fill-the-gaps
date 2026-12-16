@@ -8,10 +8,10 @@ Les 8 phases sont faites. Tout est en local (commits git, rien n'a été poussé
 - **Incertitude** : intervalles à 90 % corrects à 92 % (SICM) et 91 % (STEM), seulement 82 % sur le jeu jamais vu.
 - **Image suivante, 20 % des lignes** : +0,8 et +1,6 dB par rapport à des lignes régulières, sur deux vraies séquences.
 - **Prêt** : `REPORT.md`, `SLIDES_OUTLINE.md`, `demo.ipynb` (exécuté), `figures/`, `README.md`.
-- **Manque** : les slides elles-mêmes.
+- **Slides** : faites (copie : `Fill_the_Gaps_slides.pdf`).
 - **À savoir** : le dépôt Zenodo officiel ne contient pas de STEM ; j'ai pris la vidéo graphène du challenge 2.2.
 
-À faire en premier : 1) lire le résumé et la section 8 de `REPORT.md` ; 2) demander à Zahra si un jeu STEM officiel existe ; 3) faire les slides à partir de `SLIDES_OUTLINE.md`.
+À faire en premier : 1) lire le résumé et la section 8 de `REPORT.md` ; 2) demander à Zahra si un jeu STEM officiel existe .
 
 ## Status
 - [x] Phase 0: setup, inventory, split (`logs/check_setup.log`, `logs/inventory.log`, `logs/dups.log`, `logs/make_split.log`)
@@ -23,7 +23,7 @@ Les 8 phases sont faites. Tout est en local (commits git, rien n'a été poussé
 - [x] Phase 6: plausibility (`results/plausibility.csv`, `logs/plausibility.log`, `logs/stem_noise.log`). No periodic constraint was added to the network.
 - [x] Phase 7: held-out dataset E_2022 (in `results/model_final.csv`)
 - [x] Phase 8: README, REPORT, SLIDES_OUTLINE, demo, figures
-- Possible next: lattice term in the STEM loss, generative SICM samples, recalibration from one full scan.
+- Possible next: lattice term in the STEM loss, generative SICM samples, calibration fitted on several scenes.
 
 ## Environment
 Apple M4, 16 GB, MPS. `.venv` (Python 3.12, uv). Official scripts copied UNMODIFIED into `starter_kit/`.
@@ -60,3 +60,4 @@ Protocol written BEFORE running it (`src/recalibrate.py`). Added after the final
 - All 43 choices of that image are run. Headline = mean and spread over the 43 choices; no choice is selected. Images that look like the calibration image (correlation > 0.9) are left out of its test set.
 - Compared with: the raw network (no calibration) and the current calibration (fitted on S2). Also reported: NLL, interval width, per-image spread, and 3 or 5 calibration images.
 - Secondary: refit the scale only, keep the S2 floor.
+- RESULT (`results/recalibration.csv`, `logs/recalibrate.log`): coverage 81.8 % -> 87.4 +- 6.3 % with one scan (73.7 to 97.8 %), 89.1 +- 3.5 % with three. The raw network is at 90.4 % with a better NLL (2.5 against 4.7). Recalibration from one scan is therefore NOT recommended; the slide that said "recalibrate first" was corrected.

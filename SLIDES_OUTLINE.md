@@ -27,7 +27,7 @@
 **5. An uncertainty you can use**
 - 90 % intervals contain the truth 92 % of the time on SICM test
 - Removing the 20 % least certain pixels halves the error
-- On a new dataset it drops to 82 %: recalibrate first
+- On a new dataset it drops to 82 %: our calibration does not transfer. Raw network: 90 %. Recalibrated on one full scan: 87 % on average (74 to 98 %), on three: 89 %
 - *Figure: `figures/04_calibration_sparsification.png`*
 
 **6. How few lines do we need?**

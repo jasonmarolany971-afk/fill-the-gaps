@@ -6,7 +6,7 @@ Challenge 1.2, Microscopy Hackathon 3. All metrics come from the official, unmod
 - **Reconstruction.** On SICM scenes never seen in training, the U-Net reaches 41.06 dB PSNR and 0.981 SSIM, against 40.08 dB and 0.975 for the best classical method (biharmonic). It wins in 95 % of 408 image-mask cases.
 - **Generalisation.** On a dataset kept out entirely (2022 neurons), the gain shrinks but remains: 32.01 against 31.39 dB, better in 84 % of 731 cases.
 - **STEM.** Our first model lost to Telea on the test region (22.29 against 23.39 dB). After a fix designed with knowledge of that failure, it reaches 23.68 dB. This second number is not a blind test.
-- **Uncertainty.** The 90 % intervals contain the truth 92 % of the time on SICM test and 91 % on STEM test, but only 82 % on the held-out dataset.
+- **Uncertainty.** The 90 % intervals contain the truth 92 % of the time on SICM test and 91 % on STEM test, but only 82 % on the held-out dataset. Recalibrating on one full scan of that dataset brings it to 87 % on average, with a large spread; the raw network gives 90 %.
 - **Next frame.** On two real time-lapse sequences with 20 % of lines measured, choosing lines from the predicted uncertainty gains 0.8 and 1.6 dB over regular lines, and 3.9 and 4.5 dB over random lines.
 
 ## 1. Data and protocol
@@ -78,10 +78,25 @@ Running the official command line on 48 separately masked test images gives the 
 
 - **Ranking is useful.** On SICM, dropping the 20 % most uncertain pixels cuts the remaining RMSE by about half.
 - **SICM errors are not Gaussian.** Most pixels are nearly perfect and a few edges are very wrong, so the 68 % interval is too wide even when the 90 % interval is right. Intervals based on validation quantiles did not transfer better.
-- **Calibration does not transfer to a new dataset.** It was fitted on a single validation scene and made the held-out coverage worse than the raw network (82 % against 90 %). The held-out NLL is poor because of a few large, confident errors. On a new instrument, recalibrate with one fully scanned image.
+- **Calibration does not transfer to a new dataset.** It was fitted on a single validation scene and made the held-out coverage worse than the raw network (82 % against 90 %). The held-out NLL is poor because of a few large, confident errors. The next paragraph tests recalibration.
 - The three networks almost always agree: the ensemble spread is about 1 % of the variance. It does not warn about unfamiliar images.
 
 ![calibration](figures/04_calibration_sparsification.png)
+
+**Does one full scan fix it? Only partly.** This extra experiment was run after the final evaluation, with its protocol written first (`PROGRESS.md`). We fitted the same calibration on one held-out image and tested it on the others, for all 43 possible choices. Reconstructions do not change.
+
+| Held-out dataset, 90 % interval | Coverage | Range over choices | Mean width (share of range) | NLL |
+|---|---|---|---|---|
+| calibration from S2 (section above) | 81.8 % | | 3.2 % | 10.2 |
+| raw network, no calibration | **90.4 %** | | 6.3 % | **2.5** |
+| recalibrated on 1 full scan | 87.4 ± 6.3 % | 73.7 to 97.8 % | 5.1 % | 4.7 |
+| recalibrated on 3 full scans | 89.1 ± 3.5 % | 80.9 to 95.9 % | 5.1 % | 2.9 |
+| recalibrated on 5 full scans | 88.8 ± 3.0 % | 81.1 to 94.1 % | 5.0 % | 2.7 |
+
+- One scan beats the S2 calibration for 79 % of the choices, but beats the raw network for only 5 %.
+- With one scan, 58 % of the choices land within 5 points of 90 %; with three scans, 84 %.
+- Advice for a new instrument: start from the raw uncertainty, and recalibrate only once several full scans exist. The benefit is then narrower intervals (about 19 % narrower), not better coverage.
+- Images that look like the calibration image (correlation above 0.9) were left out of its test set. 3 and 5 scans use 43 random draws.
 
 ## 5. How few lines, and which pattern?
 Smallest tested fraction of the scan that reaches the target mean SSIM on missing pixels, U-Net:
@@ -152,12 +167,13 @@ The U-Net keeps the lattice peaks as visible above the background as in the trut
 - The STEM score of run 2 and the calibration floor were both designed after seeing run 1 on the test set. The SICM accuracy numbers did not change between runs.
 - Large holes are still hard: on SICM test `lakes`, the U-Net is slightly below biharmonic on average.
 - Regular-line masks from the tool always drop row 0, which carries the offset described above. This affects all methods equally in section 3; the budget study uses an offset that keeps row 0.
+- The held-out set holds 8 pairs of similar images (correlation above 0.9), two of them almost identical, so it counts for slightly fewer than 43 independent images.
 - Line skipping was simulated from complete scans. Real time savings depend on the scanner.
 
 ## 9. Next steps
 1. A generative model (for example diffusion) for realistic SICM samples.
 2. A lattice term in the STEM loss, to recover peak amplitude.
-3. Recalibration from one full scan on each new instrument, and a detector for unfamiliar images.
+3. A calibration that transfers: fitted on several scenes instead of one, with a detector for unfamiliar images.
 4. More STEM materials, and a test on a live microscope.
 
 Data: SICM images dataset, LBNI, EPFL (Zenodo 24306933, CC BY-SA 4.0). STEM video: challenge 2.2 of the hackathon repository (Valleti, Ziatdinov, Kalinin, Science Advances 2021).
