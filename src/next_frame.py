@@ -5,7 +5,7 @@ Closed loop: no strategy except 'oracle' ever sees the true previous or next fra
             (+ virtual error, + frame-to-frame change), turned into a line density, rows placed at its quantiles
  '+prev'  : same lines, but the reconstruction network also receives the previous reconstruction (temporal model)
  '+copy'  : naive reference, skipped lines are copied from the previous reconstruction
- oracle   : same density rule, computed on the true next frame (upper bound for this rule, not a usable method)
+ oracle   : same density rule, computed on the true next frame (reference only: not usable in practice, and not a strict upper bound)
 usage: next_frame.py tag models seqs budgets strategies [w_var,w_motion,power]   (env TEMPORAL=model name)"""
 from model import *; import time, os
 def pick(dens, n):

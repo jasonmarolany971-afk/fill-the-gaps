@@ -38,12 +38,15 @@ The Zenodo record only contains SICM images. STEM = the 50-frame graphene HAADF-
 | Training banks | `python src/make_bank.py stem 3000 11`<br>`python src/make_bank.py sicm 9000 12`<br>`python src/make_bank.py sicm 9000 34 sicmB` | `data/bank_*.npy` (about 7 GB) |
 | Shared model (comparison) | `python src/train.py shared_v2 shared 32 1` | `models/shared_v2.pt` |
 | Final SICM ensemble | `python src/train.py sicm_v2 sicm 40 2`<br>`python src/train.py sicm_v2b sicm 36 4 32 logmse sicmB`<br>`python src/train.py sicm_v2c sicm 36 5 32 logmse sicmB` | `models/sicm_v2*.pt` |
-| Final STEM model | `python src/train.py stem_v2 stem 20 3` | `models/stem_v2.pt` |
+| STEM model, run 1 | `python src/train.py stem_v2 stem 20 3` | `models/stem_v2.pt` |
+| Final STEM model (post-hoc) | `CONTAMINATE=1 python src/make_bank.py stem 5000 55 stemC`<br>`python src/train.py stem_v3 stem 28 7 32 logmse stemC` | `models/stem_v3.pt` |
 | Calibration + final metrics | `python src/uncertainty.py` | `results/calibration.json`, `results/model_final.csv` |
 | Budget and pattern study | `python src/budget.py` | `results/budget.csv` |
-| Next-frame lines | see the commands at the end of `logs/next_frame_test.log` | `results/next_frame_test*.csv` |
+| Temporal model | `python src/make_bank_t.py 5000 21`<br>`python src/train_t.py temporal_v1 sicm_v2 25 6` | `models/temporal_v1.pt` |
+| Next-frame lines | `TEMPORAL=temporal_v1 python src/next_frame.py test sicm_v2 S4_0616,S5_NNN 0.1,0.2,0.3 uniform,random,adaptive,oracle,uniform+prev,adaptive+prev 1,0,0.5` | `results/next_frame_test.csv` |
 | Plausibility | `python src/plausibility.py; python src/stem_noise.py` | `results/plausibility.csv` |
 | Official command-line check | `python src/official_cli.py` | `results/official_cli/` |
+| Report tables | `python src/tables.py` | `logs/tables.log` |
 | Figures | `python src/fig_data.py; python src/figures.py; python src/fig_examples.py` | `figures/` |
 | Demo | `python src/make_demo.py; jupyter nbconvert --to notebook --execute --inplace demo.ipynb` | `demo.ipynb` |
 

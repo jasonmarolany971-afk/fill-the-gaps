@@ -1,0 +1,161 @@
+# Fill the Gaps: results report
+
+Challenge 1.2, Microscopy Hackathon 3. All metrics come from the official, unmodified `evaluate.py`, on missing pixels only unless stated. Commands are in [README.md](README.md), logs in `logs/`, tables in `results/`.
+
+## Summary
+- **Reconstruction.** On SICM scenes never seen in training, the U-Net reaches 41.06 dB PSNR and 0.981 SSIM, against 40.08 dB and 0.975 for the best classical method (biharmonic). It wins in 95 % of 408 image-mask cases.
+- **Generalisation.** On a dataset kept out entirely (2022 neurons), the gain shrinks but remains: 32.01 against 31.39 dB, better in 84 % of 731 cases.
+- **STEM.** Our first model lost to Telea on the test region (22.29 against 23.39 dB). After a fix designed with knowledge of that failure, it reaches 23.68 dB. This second number is not a blind test.
+- **Uncertainty.** The 90 % intervals contain the truth 92 % of the time on SICM test and 91 % on STEM test, but only 82 % on the held-out dataset.
+- **Next frame.** On two real time-lapse sequences with 20 % of lines measured, choosing lines from the predicted uncertainty gains 0.8 and 1.7 dB over regular lines, and 3.9 and 4.5 dB over random lines.
+
+## 1. Data and protocol
+| Set | Content | Used for |
+|---|---|---|
+| S1, S3, S6, S7 | 4 SICM time-lapse scenes, 385 frames | training |
+| S2 | 1 scene, 20 frames | validation: model choice, calibration, line-selection rule |
+| S4, S5 | 2 scenes, 135 frames | test |
+| E_2022 | 43 neuron images, 8-bit, other campaign | held-out dataset |
+| STEM left / right half | 50-frame HAADF-STEM video of Si-doped graphene | training + validation / test |
+
+- The split is by scene. Consecutive frames correlate at about 0.99, so a split by frame would leak the answer.
+- **The official Zenodo record contains no STEM image.** We used the graphene video shipped with challenge 2.2 in the same repository. It is a single sample, so training and test are two fields of view of the same sheet.
+- Seven frames were excluded (aborted scans, an edited copy, an exact duplicate).
+- Accuracy tables use 12 evenly spaced frames per SICM test scene, all 43 held-out images and 12 STEM crops, each with 17 official mask settings (8 % to 75 % missing). Holes are zeroed before any method sees the image.
+
+![datasets](figures/01_datasets_and_masks.png)
+
+## 2. Method
+1. **Pre-fill** with biharmonic inpainting and with line interpolation.
+2. **U-Net** (2.4 M parameters). Inputs: both fills, the mask, a modality flag. Outputs: a correction to the biharmonic fill and a log-variance per pixel. Measured pixels are copied back exactly.
+3. **Loss**: per-image log-MSE (which is PSNR), an SSIM term, and a Gaussian likelihood that trains only the variance. A first version with beta-NLL gained much less on validation.
+4. **Training masks** come from the official tool: its random mode, plus line patterns, runs and cuts at 10 to 92 % missing. Normalisation uses measured pixels only.
+5. **Ensemble** of three networks for SICM, one network for STEM. Each trained 28 to 40 minutes on an Apple M4.
+6. **Calibration**: `std = a * sqrt(std_net² + floor²)`, with `a` and `floor` fitted on validation.
+
+One shared SICM + STEM network was slightly worse on validation than one network per modality (SICM 37.18 against 37.35 dB). Training times differed, so this is a practical choice, not a clean ablation. The three SICM networks, trained with different seeds, gave 37.35 dB each on validation.
+
+## 3. Reconstruction accuracy
+Mean ± std over images, each image averaged over its 17 masks.
+
+| Set | Method | PSNR (dB) | SSIM | Pearson | NRMSE |
+|---|---|---|---|---|---|
+| SICM test | line interpolation | 38.59 ± 4.26 | 0.963 | 0.935 | 0.0171 |
+| | Telea | 38.63 ± 4.35 | 0.968 | 0.944 | 0.0155 |
+| | biharmonic | 40.08 ± 4.35 | 0.975 | 0.954 | 0.0124 |
+| | **U-Net** | **41.06 ± 4.13** | **0.981** | **0.958** | **0.0110** |
+| Held-out dataset | line interpolation | 30.74 ± 3.64 | 0.930 | 0.920 | 0.0400 |
+| | biharmonic | 31.39 ± 3.57 | 0.941 | 0.933 | 0.0365 |
+| | **U-Net** | **32.01 ± 3.71** | **0.946** | **0.936** | **0.0340** |
+| STEM test | biharmonic | 21.72 ± 1.08 | 0.595 | 0.595 | 0.0847 |
+| | Fourier (periodic) | 22.43 ± 1.92 | 0.623 | 0.593 | 0.0805 |
+| | Telea | 23.39 ± 1.17 | 0.649 | 0.662 | 0.0690 |
+| | U-Net, run 1 (blind) | 22.29 ± 2.57 | 0.629 | 0.658 | 0.0811 |
+| | **U-Net, run 2 (post-hoc)** | **23.68 ± 1.19** | **0.662** | **0.690** | **0.0668** |
+
+The spread between images is large because scenes differ, so the paired comparison is more informative. The U-Net gains +0.98 dB over biharmonic on SICM test (95 % bootstrap interval 0.85 to 1.11), +0.62 dB on the held-out dataset (0.53 to 0.71), and +0.29 dB over Telea on STEM (0.21 to 0.36). These intervals are optimistic, because frames of one scene are not independent.
+
+Running the official command line on 48 separately masked test images gives the same picture: 41.02 dB against 40.00 dB for biharmonic (`logs/official_cli.log`).
+
+![accuracy](figures/02_accuracy_by_mask.png)
+![examples](figures/03_reconstructions_and_uncertainty.png)
+
+**The STEM failure.** In run 1 the network beat Telea on the clean-lattice quadrant (24.63 against 24.23 dB) but lost on the quadrant with a large bright Si cluster (19.96 against 22.54 dB). Nothing similar exists in the training region. We then added simulated bright clusters to training and validation, and run 2 reached 22.77 dB there. Lesson: the network is not safe on structures absent from its training set.
+
+**How much is left to gain on STEM?** These frames are dominated by shot noise. Even the smoothed average of the neighbouring true frames, which sees the hidden region, only reaches 22.9 dB (`logs/stem_noise.log`).
+
+## 4. Can the uncertainty be trusted?
+| | SICM test | Held-out | STEM test |
+|---|---|---|---|
+| 90 % interval, observed coverage | 91.6 % | 81.8 % | 91.1 % |
+| same, before calibration | 93.1 % | 90.4 % | 92.4 % |
+| 95 % interval | 94.2 % | 86.5 % | 95.1 % |
+| 68 % interval | 80.9 % | 64.8 % | 68.9 % |
+| NLL (errors in units of the data range) | -1.54 | 10.2 | -1.41 |
+| Correlation of std with error | 0.56 | 0.57 | 0.37 |
+
+- **Ranking is useful.** On SICM, dropping the 20 % most uncertain pixels cuts the remaining RMSE by about half.
+- **SICM errors are not Gaussian.** Most pixels are nearly perfect and a few edges are very wrong, so the 68 % interval is too wide even when the 90 % interval is right. Intervals based on validation quantiles did not transfer better.
+- **Calibration does not transfer to a new dataset.** It was fitted on a single validation scene and made the held-out coverage worse than the raw network (82 % against 90 %). The held-out NLL is poor because of a few large, confident errors. On a new instrument, recalibrate with one fully scanned image.
+- The three networks almost always agree: the ensemble spread is about 1 % of the variance. It does not warn about unfamiliar images.
+
+![calibration](figures/04_calibration_sparsification.png)
+
+## 5. How few lines, and which pattern?
+Smallest tested fraction of the scan that reaches the target mean SSIM on missing pixels, U-Net:
+
+| Target | Pattern | SICM test | Held-out | STEM test |
+|---|---|---|---|---|
+| SSIM 0.90 | regular lines | 10 % | 20 % | 75 % |
+| | random lines | 10 % | 20 % | not reached at 90 % |
+| | pixel runs | 10 % | 10 % | 90 % |
+| SSIM 0.95 | regular lines | 10 % | 33 % | not reached |
+| | random lines | 20 % | 50 % | not reached |
+| | pixel runs | 10 % | 33 % | not reached |
+
+- 10 % was the lowest fraction tested.
+- **Spread the gaps.** At 10 % measured on SICM test: pixel runs 40.5 dB, regular lines 37.6 dB, random lines 35.0 dB. Random lines leave wide gaps. Pixel runs do best, but a real scanner gains little time by skipping pixels inside a line.
+- At a given budget the pattern matters more than the method. The U-Net rarely lowers the required budget by a full step compared with biharmonic; it mostly improves quality at the same budget.
+- STEM SSIM is limited by noise, so a 0.90 target says more about the noise than about the lattice.
+
+![budget](figures/06_budget_curves.png)
+
+## 6. Which lines to skip in the next frame?
+**Rule.** Take the last reconstruction, "virtually scan" it with a regular grid, and read the predicted variance per row. Place more lines where it is high: density proportional to the square root of the variance, plus a minimum everywhere. The rule was fixed on the validation sequence. It never sees a true frame, only its own past reconstructions (closed loop).
+
+**Result** on the full test sequences (54 and 79 predicted frames; S4 is recorded about every 8 minutes, S5 has no timestamps). Gain in PSNR over regular lines at the same budget, whole frame without 4 border rows:
+
+| Budget | Strategy | S4 | S5 |
+|---|---|---|---|
+| 10 % | guided | +0.11 ± 0.58 | +2.71 ± 1.74 |
+| | guided + previous frame as network input | +0.30 ± 0.69 | +3.11 ± 1.79 |
+| 20 % | guided | +0.84 ± 0.66 | +1.65 ± 1.12 |
+| | guided + previous frame | +1.16 ± 0.58 | +1.94 ± 1.02 |
+| 30 % | guided | +1.09 ± 0.68 | +1.61 ± 1.18 |
+| | guided + previous frame | +1.26 ± 0.71 | +1.81 ± 1.11 |
+
+- By linear interpolation between the tested budgets, 20 % guided lines match about 25 % (S4) and 27 % (S5) regular lines.
+- At 10 % on S4 the guided rule brings almost nothing, and SSIM drops by 0.009.
+- An explicit motion term did not help on validation, so it is not used. The rule follows the cell because the uncertainty follows its edge.
+- A glitch can mislead it. Frame 34 of S5 has a few corrupted scan lines. One was measured, so the rule put 16 of its 40 lines there in frame 35. The rule lost 1.4 and 1.0 dB on those two frames, then recovered.
+- This experiment uses one network, not the ensemble.
+
+**A correction worth knowing.** Our first run showed +4.1 dB on S4 at 30 %. Most of it was an artefact: the first scan line has an instrumental offset, and our rule happened to measure it. Now every strategy must measure the first and last rows. The old run is kept in `results/next_frame_run1_border_artefact.csv`.
+
+![next frame](figures/07_next_frame_gain.png)
+![chosen lines](figures/07b_next_frame_lines.png)
+
+## 7. Physical plausibility
+**STEM lattice**, measured on filled pixels only (4 mask settings):
+
+| | Lattice peak amplitude / truth | Peak / background (truth: 3.62) | Spectrum error |
+|---|---|---|---|
+| biharmonic | 1.10 | 2.68 | 0.257 |
+| Telea | 0.81 | 3.02 | 0.273 |
+| Fourier (periodic) | 0.58 | 5.32 | 0.330 |
+| U-Net mean | 0.69 | 3.67 | 0.315 |
+| U-Net sample | 0.77 | 2.81 | 0.062 |
+
+The U-Net keeps the lattice peaks as visible above the background as in the truth, but **damps their amplitude by about 30 %**. When unsure, the mean prediction fades towards a flat value. We did not add a periodic constraint to the network.
+
+**Samples instead of one average.** Adding noise drawn from the predicted uncertainty gives a STEM texture close to the real one (spectrum error 0.062 against 0.315), at a cost of 3 dB in PSNR. On SICM the same recipe fails: it adds too much mid-frequency roughness (spectrum error 0.192 against 0.181). A real generative model is needed there.
+
+**SICM texture.** The height histogram is preserved (distribution distance 0.0015). Fine texture is smoother than reality, as with biharmonic.
+
+![lattice](figures/08_stem_lattice.png)
+![texture](figures/09_spm_texture.png)
+
+## 8. Limitations
+- Two SICM test scenes and one STEM sample. The number of independent samples is small.
+- The STEM score of run 2 and the calibration floor were both designed after seeing run 1 on the test set. The SICM accuracy numbers did not change between runs.
+- Large holes are still hard: on SICM test `lakes`, the U-Net is slightly below biharmonic on average.
+- Regular-line masks from the tool always drop row 0, which carries the offset described above. This affects all methods equally in section 3; the budget study uses an offset that keeps row 0.
+- Line skipping was simulated from complete scans. Real time savings depend on the scanner.
+
+## 9. Next steps
+1. A generative model (for example diffusion) for realistic SICM samples.
+2. A lattice term in the STEM loss, to recover peak amplitude.
+3. Recalibration from one full scan on each new instrument, and a detector for unfamiliar images.
+4. More STEM materials, and a test on a live microscope.
+
+Data: SICM images dataset, LBNI, EPFL (Zenodo 24306933, CC BY-SA 4.0). STEM video: challenge 2.2 of the hackathon repository (Valleti, Ziatdinov, Kalinin, Science Advances 2021).

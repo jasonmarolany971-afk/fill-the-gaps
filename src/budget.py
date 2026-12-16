@@ -1,8 +1,13 @@
 """Phase 4: quality vs fraction measured, per pattern; model vs classical baselines -> results/budget.csv"""
 from model import *; from multiprocessing import Pool; import json
 MISS=[.1,.2,.25,1/3,.5,2/3,.75,.8,.9]; PAT=["random_rows","regular_rows","pixel_runs","random_cols"]
+def budget_mask(k,shape,p,f):
+    # regular lines: when dropping every n-th row, start at n//2 so that row 0 (instrumental offset in several recordings) is kept,
+    # as it is with keep_every. The tool default (offset 0) always drops it and that single row then dominates the error.
+    if p=="regular_rows" and f<=.5: n=round(1/f); return scar.make_mask(shape,[("regular_rows",{"interval":n,"offset":n//2})],seed=0)
+    return bench_mask(k,shape,p,round(f,4),seed=2000)
 def pre(a):
-    r,p,f=a; g=images()[r["key"]].astype(float); m=bench_mask(r["key"],g.shape,p,round(f,4),seed=2000); x=np.where(m,0,g); meta=dict(split=r["split"],seq=r["seq"],key=r["key"],pattern=p,measured=round(1-f,3)); B=[]
+    r,p,f=a; g=images()[r["key"]].astype(float); m=budget_mask(r["key"],g.shape,p,f); x=np.where(m,0,g); meta=dict(split=r["split"],seq=r["seq"],key=r["key"],pattern=p,measured=round(1-f,3)); B=[]
     for n in ("biharmonic","linear","telea"): B.append(dict(method=n,**meta,**compute_metrics(g,run_fill(BASELINES[n],g,m),m)))
     return meta,g,m,x,prepare(x,m),r["modality"]=="STEM",B
 def sc(a): meta,g,r,m,s=a; return dict(method="unet",**meta,**compute_metrics(g,r,m,s))

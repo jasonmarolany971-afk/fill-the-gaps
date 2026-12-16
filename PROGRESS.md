@@ -1,15 +1,29 @@
 # PROGRESS
 
 ## ☀️ MORNING BRIEF FOR JASON
-(nuit en cours — brief provisoire)
-- Données et baselines prêtes. Référence à battre (test SICM) : biharmonique 40,1 dB de PSNR / SSIM 0,975.
-- Le dépôt Zenodo officiel ne contient QUE du SICM (pas de STEM) ; STEM = pile graphène fournie dans le challenge 2.2 du même dépôt GitHub.
+Les 8 phases sont faites. Tout est en local (commits git, rien n'a été poussé).
+- **SICM, scènes jamais vues** : 41,1 dB contre 40,1 dB pour la meilleure méthode classique ; meilleur dans 95 % des cas.
+- **Jeu de données jamais vu (neurones 2022)** : 32,0 contre 31,4 dB.
+- **STEM** : 23,7 contre 23,4 dB, mais seulement après une correction faite APRÈS avoir vu un premier échec sur le test (22,3 dB). À dire à l'oral.
+- **Incertitude** : intervalles à 90 % corrects à 92 % (SICM) et 91 % (STEM), seulement 82 % sur le jeu jamais vu.
+- **Image suivante, 20 % des lignes** : +0,8 et +1,7 dB par rapport à des lignes régulières, sur deux vraies séquences.
+- **Prêt** : `REPORT.md`, `SLIDES_OUTLINE.md`, `demo.ipynb` (exécuté), `figures/`, `README.md`.
+- **Manque** : les slides elles-mêmes, et un schéma de la méthode (slide 3).
+- **À savoir** : le dépôt Zenodo officiel ne contient pas de STEM ; j'ai pris la vidéo graphène du challenge 2.2.
+
+À faire en premier : 1) lire le résumé et la section 8 de `REPORT.md` ; 2) demander à Zahra si un jeu STEM officiel existe ; 3) faire les slides à partir de `SLIDES_OUTLINE.md`.
 
 ## Status
-- [x] Phase 0 — setup, inventory, split (logs: `logs/check_setup.log`, `logs/inventory.log`, `logs/dups.log`, `logs/make_split.log`)
-- [x] Phase 1 — classical baselines (`results/baselines.csv`, `logs/bench.log`, `logs/tune_pocs.log`)
-- [~] Phase 2 — U-Net. Done: shared_v2, sicm_v2, stem_v2. Queue `src/night_chain.sh`: sicm_v2b, sicm_v2c (ensemble), temporal_v1.
-- [ ] Phase 3..8
+- [x] Phase 0: setup, inventory, split (`logs/check_setup.log`, `logs/inventory.log`, `logs/dups.log`, `logs/make_split.log`)
+- [x] Phase 1: baselines (`results/baselines.csv`, `logs/bench.log`)
+- [x] Phase 2: models in `models/final.json` (`logs/train_*.log`)
+- [x] Phase 3: calibration and test metrics (`results/model_final.csv`, `logs/uncertainty.log`, `logs/tables.log`)
+- [x] Phase 4: budget study (`results/budget.csv`, `results/min_budget.csv`, `logs/budget.log`)
+- [x] Phase 5: next-frame lines (`results/next_frame_test.csv`, `logs/next_frame_test.log`)
+- [x] Phase 6: plausibility (`results/plausibility.csv`, `logs/plausibility.log`, `logs/stem_noise.log`). No periodic constraint was added to the network.
+- [x] Phase 7: held-out dataset E_2022 (in `results/model_final.csv`)
+- [x] Phase 8: README, REPORT, SLIDES_OUTLINE, demo, figures
+- Possible next: lattice term in the STEM loss, generative SICM samples, recalibration from one full scan.
 
 ## Environment
 Apple M4, 16 GB, MPS. `.venv` (Python 3.12, uv). Official scripts copied UNMODIFIED into `starter_kit/`.
@@ -35,3 +49,6 @@ Apple M4, 16 GB, MPS. `.venv` (Python 3.12, uv). Official scripts copied UNMODIF
 13. POST-HOC fix for STEM: simulated bright clusters in training + validation (`contaminate` in `src/core.py`), model stem_v3. Designed after seeing run 1, so its STEM score is NOT a blind test result. Both runs are kept and reported.
 14. Calibration changed from "scale" to "scale + floor", both fitted on validation; raw coverage is also reported. Also post-hoc (run 1 showed 82 % instead of 90 % on test).
 15. Next-frame run 1 was misleading: row 0 has an instrumental offset and the gain at 30 % on S4 (+4.1 dB) came mostly from measuring that row. Protocol fixed: all strategies measure first and last row; interior metrics added. Old run kept as `results/next_frame_run1_border_artefact.csv`.
+16. Budget study rerun with regular lines that keep row 0 (tool offset n//2): the default always drops row 0, whose offset dominated the PSNR. Old run: `results/budget_run1_row0_dropped.csv`.
+17. No further model tuning after the final test evaluation, to avoid fitting the test set.
+18. Training banks (`data/bank_*.npy`, about 10 GB) deleted at the end because the disk was 97 % full. They are rebuilt by the README commands.
