@@ -52,3 +52,11 @@ Apple M4, 16 GB, MPS. `.venv` (Python 3.12, uv). Official scripts copied UNMODIF
 16. Budget study rerun with regular lines that keep row 0 (tool offset n//2): the default always drops row 0, whose offset dominated the PSNR. Old run: `results/budget_run1_row0_dropped.csv`.
 17. No further model tuning after the final test evaluation, to avoid fitting the test set.
 18. Training banks (`data/bank_*.npy`, about 10 GB) deleted at the end because the disk was 97 % full. They are rebuilt by the README commands.
+
+## Recalibration from one full scan (16 Dec, asked by Jason after the final test)
+Protocol written BEFORE running it (`src/recalibrate.py`). Added after the final evaluation, so it is an extra experiment, not part of the blind test.
+- Data: the 43 held-out 2022 images, 17 official mask settings each. The networks and the reconstructions do not change.
+- One image plays the "full scan": the same recipe as before (scale + floor, 90 % quantile) is fitted on it. Coverage is measured on the other images only.
+- All 43 choices of that image are run. Headline = mean and spread over the 43 choices; no choice is selected. Images that look like the calibration image (correlation > 0.9) are left out of its test set.
+- Compared with: the raw network (no calibration) and the current calibration (fitted on S2). Also reported: NLL, interval width, per-image spread, and 3 or 5 calibration images.
+- Secondary: refit the scale only, keep the S2 floor.
