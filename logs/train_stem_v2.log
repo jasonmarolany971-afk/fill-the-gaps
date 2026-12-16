@@ -1,0 +1,8 @@
+stem_v2 2.356482 M params
+biharmonic pre-fill on the same cases
+              PSNR    SSIM       r
+split                            
+stem_val  18.8508  0.4921  0.2012
+it 652 2.5min loss -2.3636 | stem_val: PSNR 21.20 SSIM 0.5658 r 0.3548 cov90 0.916 | score 3.828
+it 1264 5.1min loss -2.2996 | stem_val: PSNR 21.22 SSIM 0.5670 r 0.3550 cov90 0.916 | score 3.866
+it 1990 7.6min loss -2.2270 | stem_val: PSNR 21.23 SSIM 0.5682 r 0.3604 cov90 0.915 | score 3.899

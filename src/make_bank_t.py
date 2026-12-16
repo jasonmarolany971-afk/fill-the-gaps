@@ -19,7 +19,7 @@ if __name__=="__main__":
     for s,g in f.groupby("seq"): k=g.key.tolist(); by[s]=[(k[i],k[i-d]) for i in range(1,len(k)) for d in (1,2) if i>=d]
     seqs=sorted(by); pw=np.array([PW[s] for s in seqs]); pw/=pw.sum(); J=[(*by[s][rng.integers(len(by[s]))],int(rng.integers(2**62))) for s in rng.choice(seqs,N,p=pw)]
     o=[np.lib.format.open_memmap(ROOT/f"data/bank_temporal_{n}.npy","w+",t,(N,)+W) for n,t in (("g",np.float16),("b",np.float16),("l",np.float16),("m",bool),("p",np.float16))]
-    with Pool(8) as po:
+    with Pool(5) as po:
         for i,r in enumerate(po.imap_unordered(job,J,chunksize=8)):
             for a,v in zip(o,r): a[i]=v
     print("done",N)

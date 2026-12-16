@@ -8,7 +8,7 @@
 ## Status
 - [x] Phase 0 — setup, inventory, split (logs: `logs/check_setup.log`, `logs/inventory.log`, `logs/dups.log`, `logs/make_split.log`)
 - [x] Phase 1 — classical baselines (`results/baselines.csv`, `logs/bench.log`, `logs/tune_pocs.log`)
-- [ ] Phase 2 — U-Net (bank: `logs/make_bank.log`; training logs `logs/train_*.log`)
+- [~] Phase 2 — U-Net. Done: shared_v2, sicm_v2, stem_v2. Queue `src/night_chain.sh`: sicm_v2b, sicm_v2c (ensemble), temporal_v1.
 - [ ] Phase 3..8
 
 ## Environment
@@ -27,3 +27,6 @@ Apple M4, 16 GB, MPS. `.venv` (Python 3.12, uv). Official scripts copied UNMODIF
 5. No data downloaded beyond the challenge record and repo. Did not use the 1.27 scoring server (other challenge; would upload our predictions to an outside service).
 6. Fourier baseline threshold tuned on validation only (floor=2 is best for STEM).
 7. Network = residual on the biharmonic fill, since biharmonic is the best SICM baseline; normalisation uses measured pixels only.
+8. Loss v1 (beta-NLL) was stopped early: +0.15 dB over biharmonic on val at 7.6 min, vs +0.49 dB for v2 (per-image log-MSE + SSIM + NLL on the detached mean) (`logs/train_shared_v1_stopped.log`, `logs/train_shared_v2.log`).
+9. Per-modality models chosen over the shared one, on validation: SICM 37.35 (40 min) vs 37.18 dB (32 min shared); STEM-only also better. Training budgets are not equal, so this is a practical choice, not a clean ablation.
+10. STEM is close to noise-limited: even the smoothed mean of the neighbouring true frames gives only 22.9 dB on test masks (`logs/stem_noise.log`).

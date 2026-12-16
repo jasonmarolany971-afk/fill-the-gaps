@@ -1,10 +1,10 @@
-"""Phase 2 training. usage: train.py name {sicm|stem|shared} minutes seed [base] [logmse|bnll]"""
+"""Phase 2 training. usage: train.py name {sicm|stem|shared} minutes seed [base] [logmse|bnll] [bank]"""
 from model import *; import time, json
 from make_bank import prefill
-name,mode,mins,seed=sys.argv[1],sys.argv[2],float(sys.argv[3]),int(sys.argv[4]); base=int(sys.argv[5]) if len(sys.argv)>5 else 32; LOSS=sys.argv[6] if len(sys.argv)>6 else "logmse"
+name,mode,mins,seed=sys.argv[1],sys.argv[2],float(sys.argv[3]),int(sys.argv[4]); base=int(sys.argv[5]) if len(sys.argv)>5 else 32; LOSS=sys.argv[6] if len(sys.argv)>6 else "logmse"; BANK=sys.argv[7] if len(sys.argv)>7 else None
 torch.manual_seed(seed); rng=np.random.default_rng(seed); (ROOT/"models").mkdir(exist_ok=True)
 mods={"sicm":["sicm"],"stem":["stem"],"shared":["sicm","stem"]}[mode]
-B={k:[np.load(ROOT/f"data/bank_{k}_{n}.npy",mmap_mode="r") for n in "gblm"] for k in mods}
+B={k:[np.load(ROOT/f"data/bank_{BANK or k}_{n}.npy",mmap_mode="r") for n in "gblm"] for k in mods}
 BS,CR=8,176
 def batch(k):
     A=B[k]; ix=np.sort(rng.choice(len(A[0]),BS,replace=False)); i,j=rng.integers(0,25),rng.integers(0,81)

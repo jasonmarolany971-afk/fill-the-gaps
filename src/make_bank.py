@@ -1,5 +1,5 @@
 """Phase 2: training bank. Official-tool masks are drawn on the FULL training frame, holes pre-filled by
-biharmonic + line interpolation, then a 200x256 window is stored. Train scenes only. usage: make_bank.py {sicm|stem} N seed"""
+biharmonic + line interpolation, then a 200x256 window is stored. Train scenes only. usage: make_bank.py {sicm|stem} N seed [bank name]"""
 from core import *
 from multiprocessing import Pool
 W=(200,256)
@@ -26,12 +26,12 @@ def job(a):
     f=lambda a:np.clip((a[s]-mu)/sd,-60,60).astype(np.float16)
     return f(g),f(np.where(m,b,g)),f(np.where(m,l,g)),m[s]
 if __name__=="__main__":
-    mod,N,seed=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); rng=np.random.default_rng(seed)
+    mod,N,seed=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); out=sys.argv[4] if len(sys.argv)>4 else mod; rng=np.random.default_rng(seed)
     f=frames(); f=f[f.use&(f.split==("train" if mod=="sicm" else "stem_train"))]
     seqs=sorted(f.seq.unique()); pw=np.array([PW[s] for s in seqs]); pw/=pw.sum()
     by={s:f[f.seq==s].key.tolist() for s in seqs}
     J=[(str(rng.choice(by[s])),int(rng.integers(2**62))) for s in rng.choice(seqs,N,p=pw)]
-    o=[np.lib.format.open_memmap(ROOT/f"data/bank_{mod}_{n}.npy","w+",t,(N,)+W) for n,t in (("g",np.float16),("b",np.float16),("l",np.float16),("m",bool))]
+    o=[np.lib.format.open_memmap(ROOT/f"data/bank_{out}_{n}.npy","w+",t,(N,)+W) for n,t in (("g",np.float16),("b",np.float16),("l",np.float16),("m",bool))]
     with Pool(8) as po:
         for i,r in enumerate(po.imap_unordered(job,J,chunksize=8)):
             for a,v in zip(o,r): a[i]=v
