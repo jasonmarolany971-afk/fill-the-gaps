@@ -7,7 +7,7 @@ Challenge 1.2, Microscopy Hackathon 3. All metrics come from the official, unmod
 - **Generalisation.** On a dataset kept out entirely (2022 neurons), the gain shrinks but remains: 32.01 against 31.39 dB, better in 84 % of 731 cases.
 - **STEM.** Our first model lost to Telea on the test region (22.29 against 23.39 dB). After a fix designed with knowledge of that failure, it reaches 23.68 dB. This second number is not a blind test.
 - **Uncertainty.** The 90 % intervals contain the truth 92 % of the time on SICM test and 91 % on STEM test, but only 82 % on the held-out dataset.
-- **Next frame.** On two real time-lapse sequences with 20 % of lines measured, choosing lines from the predicted uncertainty gains 0.8 and 1.7 dB over regular lines, and 3.9 and 4.5 dB over random lines.
+- **Next frame.** On two real time-lapse sequences with 20 % of lines measured, choosing lines from the predicted uncertainty gains 0.8 and 1.6 dB over regular lines, and 3.9 and 4.5 dB over random lines.
 
 ## 1. Data and protocol
 | Set | Content | Used for |

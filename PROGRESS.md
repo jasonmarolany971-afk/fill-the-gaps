@@ -6,7 +6,7 @@ Les 8 phases sont faites. Tout est en local (commits git, rien n'a été poussé
 - **Jeu de données jamais vu (neurones 2022)** : 32,0 contre 31,4 dB.
 - **STEM** : 23,7 contre 23,4 dB, mais seulement après une correction faite APRÈS avoir vu un premier échec sur le test (22,3 dB). À dire à l'oral.
 - **Incertitude** : intervalles à 90 % corrects à 92 % (SICM) et 91 % (STEM), seulement 82 % sur le jeu jamais vu.
-- **Image suivante, 20 % des lignes** : +0,8 et +1,7 dB par rapport à des lignes régulières, sur deux vraies séquences.
+- **Image suivante, 20 % des lignes** : +0,8 et +1,6 dB par rapport à des lignes régulières, sur deux vraies séquences.
 - **Prêt** : `REPORT.md`, `SLIDES_OUTLINE.md`, `demo.ipynb` (exécuté), `figures/`, `README.md`.
 - **Manque** : les slides elles-mêmes.
 - **À savoir** : le dépôt Zenodo officiel ne contient pas de STEM ; j'ai pris la vidéo graphène du challenge 2.2.

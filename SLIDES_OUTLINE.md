@@ -37,7 +37,7 @@
 - *Figure: top row of `figures/06_budget_curves.png`*
 
 **7. Choosing the lines of the next frame**
-- Two real sequences, closed loop, 20 % of lines: +0.8 and +1.7 dB over regular lines
+- Two real sequences, closed loop, 20 % of lines: +0.8 and +1.6 dB over regular lines
 - 20 % guided lines are worth about 25 to 27 % regular lines
 - The lines follow the moving cell edge on their own
 - *Figures: `figures/07b_next_frame_lines.png` (main), `figures/07_next_frame_gain.png`*
