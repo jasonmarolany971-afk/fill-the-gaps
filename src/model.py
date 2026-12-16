@@ -58,3 +58,7 @@ def predict(models, x, m, mod, extra=None, pre=None, mc=0):
 
 def load(name):
     c = torch.load(ROOT/f"models/{name}.pt", map_location=DEV, weights_only=True); n = UNet(**c["cfg"]).to(DEV); n.load_state_dict(c["sd"]); return n.eval()
+
+def apply_cal(s, measured, m, cal, key="scale"):
+    """Calibrated std: scale * sqrt(std^2 + floor^2), floor given as a fraction of the measured value range. Zero on measured pixels."""
+    return s if not cal else np.where(m, cal[key]*np.sqrt(s**2+(cal.get("floor", 0)*np.ptp(measured))**2), 0)

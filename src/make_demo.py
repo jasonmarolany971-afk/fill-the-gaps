@@ -24,7 +24,7 @@ print(key, truth.shape, f"{mask.mean():.0%} missing")"""),
 M("## 2. Reconstruct, with a calibrated uncertainty per pixel\nMeasured pixels are copied back exactly."),
 C("""mod = "STEM" if seq.startswith("STEM") else "SICM"
 mean, aleatoric, epistemic = predict(models[mod], measured, mask, mod == "STEM")
-std = np.sqrt(aleatoric**2 + epistemic**2) * calib[mod]["scale"]
+std = apply_cal(np.sqrt(aleatoric**2 + epistemic**2), truth[~mask], mask, calib[mod])
 assert np.array_equal(mean[~mask], truth[~mask])
 ours = compute_metrics(truth, mean, mask, std)
 base = {n: compute_metrics(truth, run_fill(BASELINES[n], truth, mask), mask) for n in ("linear", "biharmonic", "telea")}

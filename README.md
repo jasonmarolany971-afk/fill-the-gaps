@@ -55,8 +55,8 @@ import sys; sys.path.insert(0, "src")
 from model import *
 import json
 nets = [load(n) for n in json.load(open("models/final.json"))["SICM"]]
-scale = json.load(open("results/calibration.json"))["SICM"]["scale"]
+calib = json.load(open("results/calibration.json"))["SICM"]
 # image: 2D float array (any value in the holes), mask: True = missing
 mean, aleatoric, epistemic = predict(nets, np.where(mask, 0, image), mask, 0)
-std = np.sqrt(aleatoric**2 + epistemic**2) * scale
+std = apply_cal(np.sqrt(aleatoric**2 + epistemic**2), image[~mask], mask, calib)
 ```

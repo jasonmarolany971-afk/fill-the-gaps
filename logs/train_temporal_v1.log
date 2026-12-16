@@ -12,3 +12,6 @@ it 5000 14.4min  monitor PSNR with prev 32.87  without 32.63
 it 5500 16.5min  monitor PSNR with prev 32.88  without 32.65
 it 6000 17.9min  monitor PSNR with prev 32.90  without 32.67
 it 6500 19.2min  monitor PSNR with prev 32.91  without 32.68
+it 7000 20.8min  monitor PSNR with prev 32.92  without 32.69
+it 7500 23.0min  monitor PSNR with prev 32.93  without 32.70
+it 7945 25.0min  monitor PSNR with prev 32.93  without 32.70

@@ -30,7 +30,7 @@ if __name__=="__main__":
                 g=images()[k].astype(float); 
                 for p,f in [("random_rows",.5),("random_rows",.75),("pixel_runs",.75),("lakes",None)]:
                     m=bench_mask(k,g.shape,p,f); x=np.where(m,0,g); rec={n:run_fill(BASELINES[n],g,m) for n in ("biharmonic","telea","fourier_pocs")}
-                    r,a,e=predict(models[mod],x,m,mod=="STEM"); s=np.sqrt(a**2+e**2)*cal[mod]["nll_scale"]; rec["unet mean"]=r
+                    r,a,e=predict(models[mod],x,m,mod=="STEM"); s=apply_cal(np.sqrt(a**2+e**2),g[~m],m,cal[mod],"nll_scale"); rec["unet mean"]=r
                     lo,hi=x[~m].min(),x[~m].max(); rec["unet sample"]=np.where(m,np.clip(r+s*unit_noise(g.shape,nk[mod][1],rng),lo,hi),g)
                     for n,q in rec.items():
                         row=dict(split=split,seq=seq,key=k,pattern=p,nominal=f,method=n,**compute_metrics(g,q,m))

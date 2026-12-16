@@ -12,7 +12,7 @@ if __name__=="__main__":
     with Pool(5) as po,Pool(4) as pq:
         def gen():
             for meta,g,m,x,pr,st,B in po.imap(pre,J,chunksize=4):
-                R.extend(B); k="STEM" if st else "SICM"; r,al,ep=predict(models[k],x,m,st,pre=pr); yield meta,g,r,m,np.sqrt(al**2+ep**2)*cal[k]["scale"]
+                R.extend(B); k="STEM" if st else "SICM"; r,al,ep=predict(models[k],x,m,st,pre=pr); yield meta,g,r,m,apply_cal(np.sqrt(al**2+ep**2),g[~m],m,cal[k])
         U=list(pq.imap(sc,gen(),chunksize=4))
     d=pd.DataFrame(R+U); d.to_csv(ROOT/"results/budget.csv",index=False)
     for s,g in d.groupby("split"):

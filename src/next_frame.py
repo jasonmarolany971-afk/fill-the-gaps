@@ -18,6 +18,14 @@ def pick(dens, n):
     return used
 def grid(H,n,phase): 
     u=np.zeros(H,bool); u[np.clip(((np.arange(n)+phase)*H/n).astype(int),0,H-1)]=True; return u
+def anchor(k):
+    """Every strategy must measure the first and last row (row 0 carries an instrumental offset in several recordings, so
+    measuring it or not is worth several dB for reasons unrelated to the strategy). Budget unchanged: the nearest inner row is given up."""
+    k=k.copy(); H=len(k)
+    for b,o in ((0,1),(H-1,-1)):
+        if not k[b]:
+            q=np.flatnonzero(k); q=q[(q!=0)&(q!=H-1)]; k[q[0] if o==1 else q[-1]]=False; k[b]=True
+    return k
 def smooth(v,s=2.):
     from scipy.ndimage import gaussian_filter1d; return gaussian_filter1d(v,s,mode="nearest")
 def density(models,img,prev2,n,w):
@@ -45,8 +53,8 @@ def run(a):
         elif strat=="uniform" or (t==0 and strat!="oracle"): k=grid(H,n,(.25,.75)[t%2])
         elif strat=="oracle": k=pick(density(models,g,None,n,w),n)
         else: k=pick(density(models,hist[-1],align(hist[-2],hist[-1],slice(None)) if len(hist)>1 else None,n,w),n)
-        m=np.repeat(~k[:,None],g.shape[1],1); r,al,ep=reconstruct(models,tm,how,np.where(m,0,g),m,k,hist); hist=(hist+[r])[-2:]
-        R.append(dict(seq=seq,budget=B,strategy=full,t=t,key=key,w=str(w),seed=seed,**compute_metrics(g,r,m,np.sqrt(al**2+ep**2)))); rows.append(k)
+        k=anchor(k); m=np.repeat(~k[:,None],g.shape[1],1); r,al,ep=reconstruct(models,tm,how,np.where(m,0,g),m,k,hist); hist=(hist+[r])[-2:]
+        R.append(dict(seq=seq,budget=B,strategy=full,t=t,key=key,w=str(w),seed=seed,**compute_metrics(g,r,m,np.sqrt(al**2+ep**2)),**{'interior_'+q:v for q,v in compute_metrics(g[4:-4],r[4:-4],None).items() if q in('PSNR','SSIM','MSE')})); rows.append(k)
     return R,(seq,B,full,seed,np.array(rows))
 if __name__=="__main__":
     from multiprocessing import Pool
@@ -58,4 +66,4 @@ if __name__=="__main__":
     d=pd.DataFrame([x for r,_ in O for x in r]); d.to_csv(ROOT/f"results/next_frame_{tag}.csv",index=False)
     np.savez_compressed(ROOT/f"results/next_frame_{tag}_rows.npz",**{f"{s}_{B}_{q}_{i}_{sd}":v for i,(_,(s,B,q,sd,v)) in enumerate(O)})
     d=d[d.t>0]; print(f"{time.time()-t0:.0f}s; metrics on the WHOLE frame are the fair ones here (masks differ between strategies)")
-    print(d.groupby(["seq","budget","strategy","w"])[["full_PSNR","full_SSIM","full_MSE","PSNR","SSIM","coverage_90"]].mean().round(4).to_string())
+    print(d.groupby(["seq","budget","strategy","w"])[["full_PSNR","full_SSIM","interior_PSNR","interior_SSIM","full_MSE","coverage_90"]].mean().round(4).to_string())

@@ -2,7 +2,7 @@
 biharmonic + line interpolation, then a 200x256 window is stored. Train scenes only. usage: make_bank.py {sicm|stem} N seed [bank name]"""
 from core import *
 from multiprocessing import Pool
-W=(200,256)
+import os; W=(200,256); CONT=bool(os.environ.get('CONTAMINATE'))      # CONTAMINATE=1: simulated clusters in 60 % of STEM samples
 PW={"S1_0604":.2,"S3_0609":.4,"S6_dense":.25,"S7_NN":.15,"STEM_L":1.}
 def rand_specs(rng):
     if rng.random()<.5: return scar.random_specs(rng,k=(1,3))
@@ -18,6 +18,7 @@ def prefill(x,m):
     return clipfill(biharmonic(x,m),x,m), clipfill(interp_lines(x,m),x,m)
 def job(a):
     key,seed=a; rng=np.random.default_rng(seed); g=images()[key].astype(float)
+    if key.startswith('STEM') and CONT and rng.random()<.6: g=contaminate(g,rng)
     while True:
         m=scar.make_mask(g.shape,rand_specs(rng),seed=int(rng.integers(2**32)))
         if .03<m.mean()<.95: break

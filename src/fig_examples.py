@@ -4,7 +4,7 @@ from plausibility import fft_mag, lattice_peaks, noise_kernel, unit_noise
 M=json.load(open(ROOT/"models/final.json")); models={k:[load(n) for n in v] for k,v in M.items()}; cal=json.load(open(ROOT/"results/calibration.json")); f=frames(); FG=ROOT/"figures"
 def key(seq,q): g=f[(f.seq==seq)&f.use]; return g.key.iloc[int(q*(len(g)-1))]
 def rec(k,p,fr):
-    g=images()[k].astype(float); m=bench_mask(k,g.shape,p,fr); st="STEM" if k.startswith("STEM") else "SICM"; r,a,e=predict(models[st],np.where(m,0,g),m,st=="STEM"); return g,m,r,np.sqrt(a**2+e**2)*cal[st]["scale"]
+    g=images()[k].astype(float); m=bench_mask(k,g.shape,p,fr); st="STEM" if k.startswith("STEM") else "SICM"; r,a,e=predict(models[st],np.where(m,0,g),m,st=="STEM"); return g,m,r,apply_cal(np.sqrt(a**2+e**2),g[~m],m,cal[st])
 def examples():
     K=[("S4_0616",.4,"random_rows",.75),("S5_NNN",.5,"pixel_runs",.75),("S5_NNN",.8,"lakes",None),("E_2022",.1,"regular_rows",.75),("E_2022",.6,"lakes",None),("STEM_RT",.2,"random_rows",.5)]
     fig,ax=plt.subplots(len(K),6,figsize=(17,2.75*len(K)))

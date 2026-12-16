@@ -110,3 +110,12 @@ def run_fill(fn, gt, m):
     x = np.where(m, 0, gt).astype(float)           # zeros, so no method can peek at the truth
     r = fn(x, m); assert np.isfinite(r).all()
     return np.where(m, r, gt)
+
+# ---------------------------------------------------------------- simulated contamination (training/validation augmentation only)
+def contaminate(g, rng):
+    """SIMULATED bright amorphous clusters on a STEM lattice image: smooth random envelope x granular texture + signal-dependent noise.
+    Added after the first STEM test run failed on a real Si cluster (see REPORT, 'post-hoc fix'). Never applied to test data."""
+    from scipy.ndimage import gaussian_filter
+    H, W = g.shape; n = gaussian_filter(rng.standard_normal((H, W)), rng.uniform(12, 40), mode="wrap"); n = (n-n.mean())/n.std()
+    env = 1/(1+np.exp(-(n-rng.uniform(.6, 1.8))/rng.uniform(.03, .25))); t = gaussian_filter(rng.standard_normal((H, W)), rng.uniform(1, 3)); t = 1+rng.uniform(.1, .5)*t/t.std()
+    add = env*np.clip(t, 0, None)*rng.uniform(2, 9)*g.mean(); return np.clip(g+add+rng.standard_normal((H, W))*np.sqrt(add*g.mean())*rng.uniform(.2, .8), 0, None)

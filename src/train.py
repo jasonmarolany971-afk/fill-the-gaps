@@ -21,10 +21,11 @@ for sp in ([ "val"] if mode!="stem" else [])+(["stem_val"] if mode!="sicm" else 
         g=images()[k].astype(float)
         for p,f in BENCH[::2]:
             m=bench_mask(k,g.shape,p,f,seed=77); x=np.where(m,0,g); VAL.append((sp,g,m,x,prepare(x,m)))
+            if BANK=="stemC": g2=contaminate(g,np.random.default_rng(zlib.crc32((k+p).encode()))); x=np.where(m,0,g2); VAL.append(("stem_val+simulated clusters",g2,m,x,prepare(x,m)))
 def validate(net):
     R=[]
     for sp,g,m,x,pre in VAL:
-        r,s,_=predict([net],x,m,sp=="stem_val",pre=pre); c=compute_metrics(g,r,m,s); R.append((sp,c["PSNR"],c["SSIM"],c["Pearson"],c["coverage_90"]))
+        r,s,_=predict([net],x,m,sp.startswith("stem"),pre=pre); c=compute_metrics(g,r,m,s); R.append((sp,c["PSNR"],c["SSIM"],c["Pearson"],c["coverage_90"]))
     return pd.DataFrame(R,columns=["split","PSNR","SSIM","r","cov90"]).groupby("split").mean()
 net=UNet(b=base).to(DEV); print(name,sum(p.numel() for p in net.parameters())/1e6,"M params",flush=True)
 R=pd.DataFrame([(sp,)+tuple(compute_metrics(g,np.where(m,pre[0]*pre[3]+pre[2],g),m)[k] for k in ("PSNR","SSIM","Pearson")) for sp,g,m,x,pre in VAL],columns=["split","PSNR","SSIM","r"]).groupby("split").mean()

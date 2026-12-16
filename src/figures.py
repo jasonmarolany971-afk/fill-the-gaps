@@ -44,15 +44,15 @@ def budget():
             q=g.groupby("measured").SSIM.mean().sort_index(); x,y=q.index.values,q.values; ok=np.flatnonzero(y>=tgt); R.append(dict(split=s,pattern=p,method=me,target_SSIM=tgt,min_measured=x[ok[0]] if len(ok) else np.nan))
     r=pd.DataFrame(R); r.to_csv(ROOT/"results/min_budget.csv",index=False); print(r.pivot_table(index=["split","target_SSIM","pattern"],columns="method",values="min_measured",dropna=False).dropna(how="all").to_string())
 def next_frame():
-    d=pd.concat([pd.read_csv(p) for p in sorted((ROOT/"results").glob("next_frame_test*.csv"))]); d=d[d.t>0]; S=[("adaptive","uncertainty-guided (ours)",C["blue"]),("uniform","regular lines",C["orange"]),("random","random lines",C["aqua"]),("oracle","same rule, true next frame",C["ink2"])]
+    d=pd.concat([pd.read_csv(p) for p in [ROOT/"results/next_frame_test.csv"]]); d=d[d.t>0]; S=[("adaptive","uncertainty-guided (ours)",C["blue"]),("uniform","regular lines",C["orange"]),("random","random lines",C["aqua"]),("adaptive+prev","guided + previous frame as input",C["violet"]),("oracle","same rule, true next frame",C["ink2"])]
     fig,ax=plt.subplots(1,3,figsize=(15,4.4))
     for a,q in zip(ax[:2],sorted(d.seq.unique())):
         for s,l,c in S:
-            g=d[(d.seq==q)&(d.strategy==s)].groupby("budget").full_PSNR.mean(); a.plot(g.index,g.values,"-o",color=c,label=l,lw=2 if s!="oracle" else 1.2,ls="-" if s!="oracle" else (0,(3,2)),ms=6 if s!="oracle" else 4)
-        a.set(title=f"Sequence {q}",xlabel="lines measured per frame",ylabel="PSNR, whole frame (dB)"); a.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1)); 
+            g=d[(d.seq==q)&(d.strategy==s)].groupby("budget").interior_PSNR.mean(); a.plot(g.index,g.values,marker="o",color=c,label=l,lw=2 if s!="oracle" else 1.2,ls="-" if s!="oracle" else (0,(3,2)),ms=6 if s!="oracle" else 4)
+        a.set(title=f"Sequence {q}",xlabel="lines measured per frame",ylabel="PSNR of the frame without 4 border rows (dB)"); a.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1)); 
     ax[0].legend(fontsize=8.5); b=sorted(d.budget.unique())[1]
-    g=d[(d.budget==b)].groupby(["seq","strategy","t"]).full_PSNR.mean().unstack("strategy"); 
-    for q,c in zip(sorted(d.seq.unique()),(C["violet"],C["magenta"])): v=(g.loc[q].adaptive-g.loc[q].uniform); ax[2].plot(v.index,v.values,color=c,lw=1.5,label=f"{q}: mean {v.mean():+.2f} dB, better in {np.mean(v>0):.0%} of frames")
+    g=d[(d.budget==b)].groupby(["seq","strategy","t"]).interior_PSNR.mean().unstack("strategy"); 
+    for q,c in zip(sorted(d.seq.unique()),(C["yellow"],C["green"])): v=(g.loc[q].adaptive-g.loc[q].uniform); ax[2].plot(v.index,v.values,color=c,lw=1.5,label=f"{q}: mean {v.mean():+.2f} dB, better in {np.mean(v>0):.0%} of frames")
     ax[2].axhline(0,color=C["ink2"],lw=1); ax[2].set(title=f"Gain over regular lines, {b:.0%} budget",xlabel="frame index",ylabel="ΔPSNR (dB)"); ax[2].legend(fontsize=8.5); plt.tight_layout(); plt.savefig(F/"07_next_frame_gain.png"); plt.close()
 if __name__=="__main__":
     for n in sys.argv[1:] or ["accuracy","calibration","budget","next_frame"]: globals()[n]()
