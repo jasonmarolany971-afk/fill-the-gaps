@@ -8,7 +8,7 @@ Les 8 phases sont faites. Tout est en local (commits git, rien n'a été poussé
 - **Incertitude** : intervalles à 90 % corrects à 92 % (SICM) et 91 % (STEM), seulement 82 % sur le jeu jamais vu.
 - **Image suivante, 20 % des lignes** : +0,8 et +1,7 dB par rapport à des lignes régulières, sur deux vraies séquences.
 - **Prêt** : `REPORT.md`, `SLIDES_OUTLINE.md`, `demo.ipynb` (exécuté), `figures/`, `README.md`.
-- **Manque** : les slides elles-mêmes, et un schéma de la méthode (slide 3).
+- **Manque** : les slides elles-mêmes.
 - **À savoir** : le dépôt Zenodo officiel ne contient pas de STEM ; j'ai pris la vidéo graphène du challenge 2.2.
 
 À faire en premier : 1) lire le résumé et la section 8 de `REPORT.md` ; 2) demander à Zahra si un jeu STEM officiel existe ; 3) faire les slides à partir de `SLIDES_OUTLINE.md`.

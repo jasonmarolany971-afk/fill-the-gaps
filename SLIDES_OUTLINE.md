@@ -16,7 +16,7 @@
 - Biharmonic fill, then a small U-Net predicts a correction and its uncertainty
 - Measured pixels are never changed
 - Trained in about 2 hours on a laptop (3 SICM networks)
-- *Figure: simple diagram to draw: measured lines → fill → U-Net → image + uncertainty*
+- *Figure: `figures/05_method.png`*
 
 **4. Better than every classical method on unseen scenes**
 - SICM: 41.1 dB against 40.1 dB, better in 95 % of cases

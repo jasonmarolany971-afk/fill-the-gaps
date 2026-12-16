@@ -33,5 +33,16 @@ def texture():
     cs=dict(zip(A,(C["ink"],C["orange"],C["blue"],C["aqua"])))
     for n in A: q=np.mean(A[n],0); ax[0].plot(np.arange(1,len(q)+1)/200,q,color=cs[n],label=n,lw=1.8); ax[1].hist(np.concatenate(H[n]),bins=80,histtype="step",color=cs[n],label=n,density=True,lw=1.5); ax[2].plot(np.arange(1,len(q)+1)/200,q-np.mean(A["truth"],0),color=cs[n],lw=1.8,label=n)
     ax[0].set(title="Radial power spectrum (SICM test, 75 % of lines missing)",xlabel="spatial frequency (1/px)",ylabel="log10 power"); ax[1].set(title="Height histogram of filled pixels",xlabel="height / range",ylabel="density",yscale="log"); ax[2].set(title="Spectrum relative to truth",xlabel="spatial frequency (1/px)",ylabel="Δ log10 power"); ax[0].legend(); plt.tight_layout(); plt.savefig(FG/"09_spm_texture.png"); plt.close()
+def method():
+    """05: method diagram built from a real test frame."""
+    g,m,r,u=rec(key("S5_NNN",.5),"random_rows",.75); b=run_fill(BASELINES["biharmonic"],g,m); lim=np.percentile(g,[.5,99.5]); fig=plt.figure(figsize=(16,4.3))
+    P=[(.01,np.where(m,np.nan,g),"1. Measure some lines\n(blue = skipped)","gray",lim),(.215,b,"2. Biharmonic fill\n(classical start)","gray",lim),(.60,r,"4. Reconstruction\n(measured pixels unchanged)","gray",lim),(.81,u,"5. Uncertainty per pixel\n(calibrated)","magma",(0,np.percentile(u[m],99)))]
+    for x,a,t,c,l in P: im(fig.add_axes([x,.22,.175,.6]),a,t,cmap=c,lim=l)
+    o=fig.add_axes([0,0,1,1]); o.axis("off"); o.set(xlim=(0,1),ylim=(0,1)); o.patch.set_alpha(0); from matplotlib.patches import FancyBboxPatch
+    o.add_patch(FancyBboxPatch((.43,.38),.125,.27,boxstyle="round,pad=.008",fc=C["blue"],ec="none")); o.text(.4925,.515,"3. U-Net\npredicts a correction\nand its uncertainty",color="white",ha="center",va="center",weight="bold",fontsize=10)
+    ar=dict(arrowstyle="-|>",color=C["ink2"],lw=1.6)
+    for x0,x1 in ((.187,.213),(.392,.42),(.565,.598)): o.annotate("",(x1,.515),(x0,.515),arrowprops=ar)
+    o.plot([.8975,.8975,.0975],[.2,.1,.1],color=C["blue"],lw=1.8,solid_capstyle="butt"); o.annotate("",(.0975,.21),(.0975,.095),arrowprops=dict(ar,color=C["blue"],lw=1.8)); o.text(.5,.125,"6. The uncertainty chooses the lines of the next frame",ha="center",weight="bold",color=C["ink"])
+    plt.savefig(FG/"05_method.png"); plt.close()
 if __name__=="__main__":
-    for n in sys.argv[1:] or ["examples","lines","lattice","texture"]: globals()[n]()
+    for n in sys.argv[1:] or ["examples","lines","lattice","texture","method"]: globals()[n]()

@@ -26,6 +26,8 @@ Challenge 1.2, Microscopy Hackathon 3. All metrics come from the official, unmod
 ![datasets](figures/01_datasets_and_masks.png)
 
 ## 2. Method
+![method](figures/05_method.png)
+
 1. **Pre-fill** with biharmonic inpainting and with line interpolation.
 2. **U-Net** (2.4 M parameters). Inputs: both fills, the mask, a modality flag. Outputs: a correction to the biharmonic fill and a log-variance per pixel. Measured pixels are copied back exactly.
 3. **Loss**: per-image log-MSE (which is PSNR), an SSIM term, and a Gaussian likelihood that trains only the variance. A first version with beta-NLL gained much less on validation.

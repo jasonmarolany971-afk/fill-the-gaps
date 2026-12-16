@@ -24,7 +24,7 @@ def calibration():
     for s,c in S:
         g=d[d.split==s]; m=np.array([json.loads(v) for v in g.sp_model]); o=np.array([json.loads(v) for v in g.sp_oracle]); n=m[:,:1]
         ax[2].plot(q,(m/n).mean(0),color=c,label=SP[s]); ax[2].plot(q,(o/n).mean(0),color=c,lw=1,ls=(0,(2,2)))
-    ax[2].axhline(1,color=C["ink2"],lw=1,ls=(0,(4,3))); ax[2].text(.02,1.02,"random removal",fontsize=8,color=C["ink2"]); ax[2].set(xlabel="fraction of most uncertain pixels removed",ylabel="remaining RMSE (relative)",title="Sparsification (dotted = perfect ranking)",ylim=(0,1.12)); ax[2].legend(fontsize=8.5,loc="upper right",bbox_to_anchor=(1,.6))
+    ax[2].axhline(1,color=C["ink2"],lw=1,ls=(0,(4,3))); ax[2].text(.02,1.02,"random removal",fontsize=8,color=C["ink2"]); ax[2].set(xlabel="fraction of most uncertain pixels removed",ylabel="remaining RMSE (relative)",title="Sparsification (dotted = perfect ranking)",ylim=(0,1.12))
     plt.tight_layout(); plt.savefig(F/"04_calibration_sparsification.png"); plt.close()
 def budget():
     d=pd.read_csv(ROOT/"results/budget.csv"); P=[("regular_rows","regular lines",C["blue"]),("random_rows","random lines",C["orange"]),("pixel_runs","pixel runs",C["aqua"]),("random_cols","random columns",C["yellow"])]; fig,ax=plt.subplots(2,3,figsize=(15,8),sharex=True)
