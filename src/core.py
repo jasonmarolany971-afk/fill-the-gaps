@@ -84,14 +84,14 @@ def cv_inpaint(x, m, flag):
     u = np.where(m, 0, (x - lo) / s * 65535).astype(np.uint16)
     return cv2.inpaint(u, m.astype(np.uint8), 3, flag).astype(float) / 65535 * s + lo
 
-def fourier_pocs(x, m, n_iter=150):
+def fourier_pocs(x, m, n_iter=150, floor=2):
     """Periodic baseline (STEM): iterative FFT soft-thresholding with a decreasing threshold and exact
     re-insertion of measured pixels. Only strong spatial frequencies (lattice peaks) survive early on.
-    Mirror-free periodic padding is avoided by extending with reflection."""
+    The image is extended by reflection to limit wrap-around; `floor` = final threshold / median |FFT|."""
     mu = x[~m].mean(); y = np.where(m, 0, x - mu); p = 16
     M = np.pad(m, p, mode="reflect"); Y = np.pad(y, p, mode="reflect"); z = Y.copy()
     F = np.abs(np.fft.fft2(Y)); tmax = np.sort(F.ravel())[-2]; noise = np.median(F)
-    for t in np.geomspace(tmax, max(noise * 2, tmax * 1e-3), n_iter):
+    for t in np.geomspace(tmax, max(noise * floor, tmax * 1e-3), n_iter):
         G = np.fft.fft2(z); A = np.abs(G); z = np.real(np.fft.ifft2(G * np.maximum(1 - t / np.maximum(A, 1e-12), 0)))
         last = z; z = np.where(M, z, Y)
     return last[p:-p, p:-p] + mu
