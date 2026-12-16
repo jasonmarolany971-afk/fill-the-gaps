@@ -1,0 +1,62 @@
+# Fill the Gaps: probabilistic inpainting and next-frame scan prediction
+
+Microscopy Hackathon 3, challenge 1.2. Scanning microscopes are slow. We measure only some of the lines, reconstruct the rest, say how confident we are in each pixel, and use that confidence to choose which lines to measure in the next frame.
+
+Results, figures and limitations are in [REPORT.md](REPORT.md). The slide plan is in [SLIDES_OUTLINE.md](SLIDES_OUTLINE.md). [PROGRESS.md](PROGRESS.md) lists every decision and its reason.
+
+## Method in short
+1. **Pre-fill** the holes with biharmonic inpainting, the best classical method on SICM.
+2. **A U-Net** (2.4 M parameters) sees that fill, a line-interpolated fill and the mask. It predicts a correction and a log-variance for each pixel. Measured pixels are copied back exactly.
+3. **Ensemble and calibration**: three networks for SICM, one for STEM, with one scale factor per modality fitted on validation scenes only.
+4. **Next frame**: the last reconstruction is "virtually scanned" with a regular grid. Rows where the network expects large errors get more lines.
+
+## Install
+Python 3.12 and [uv](https://docs.astral.sh/uv/) (or plain `venv` + `pip`). Tested on an Apple M4, 16 GB (MPS); CUDA and CPU are picked up automatically but were not tested.
+```bash
+uv venv --python 3.12 .venv && . .venv/bin/activate
+uv pip install -r starter_kit/requirements.txt -r starter_kit/requirements-ml.txt opencv-python-headless nbconvert nbformat
+python starter_kit/check_setup.py
+```
+
+## Get the data
+```bash
+git clone --depth 1 https://github.com/KalininGroup/2026_ML_for_Microscopy external/starter
+mkdir -p data/download data/raw
+curl -L -o data/download/Images.zip "https://zenodo.org/api/records/24306933/files/Images.zip/content"   # 44 MB, md5 cc497b621a5a376f8034efb9854403f6
+unzip data/download/Images.zip -d data/raw
+python src/inventory.py && python src/make_split.py      # -> data/split.csv, data/images.npz
+```
+`starter_kit/scar.py` and `starter_kit/evaluate.py` are the official scripts, copied without any change. All metrics come from `evaluate.compute_metrics` on masked pixels.
+
+The Zenodo record only contains SICM images. STEM = the 50-frame graphene HAADF-STEM video shipped in the same GitHub repository (challenge 2.2).
+
+## Reproduce each result
+| Step | Command | Output |
+|---|---|---|
+| Leakage check between scenes | `python src/dups.py` | `logs/dups.log` |
+| Classical baselines | `python src/tune_pocs.py; python src/bench.py` | `results/baselines.csv` |
+| Training banks | `python src/make_bank.py stem 3000 11`<br>`python src/make_bank.py sicm 9000 12`<br>`python src/make_bank.py sicm 9000 34 sicmB` | `data/bank_*.npy` (about 7 GB) |
+| Shared model (comparison) | `python src/train.py shared_v2 shared 32 1` | `models/shared_v2.pt` |
+| Final SICM ensemble | `python src/train.py sicm_v2 sicm 40 2`<br>`python src/train.py sicm_v2b sicm 36 4 32 logmse sicmB`<br>`python src/train.py sicm_v2c sicm 36 5 32 logmse sicmB` | `models/sicm_v2*.pt` |
+| Final STEM model | `python src/train.py stem_v2 stem 20 3` | `models/stem_v2.pt` |
+| Calibration + final metrics | `python src/uncertainty.py` | `results/calibration.json`, `results/model_final.csv` |
+| Budget and pattern study | `python src/budget.py` | `results/budget.csv` |
+| Next-frame lines | see the commands at the end of `logs/next_frame_test.log` | `results/next_frame_test*.csv` |
+| Plausibility | `python src/plausibility.py; python src/stem_noise.py` | `results/plausibility.csv` |
+| Official command-line check | `python src/official_cli.py` | `results/official_cli/` |
+| Figures | `python src/fig_data.py; python src/figures.py; python src/fig_examples.py` | `figures/` |
+| Demo | `python src/make_demo.py; jupyter nbconvert --to notebook --execute --inplace demo.ipynb` | `demo.ipynb` |
+
+Training length is set in minutes, so another machine will run a different number of iterations and will not give bit-identical weights. The iteration counts are in `logs/train_*.log`. The trained weights are in `models/`, so every evaluation can be rerun without training.
+
+## Use it on your own image
+```python
+import sys; sys.path.insert(0, "src")
+from model import *
+import json
+nets = [load(n) for n in json.load(open("models/final.json"))["SICM"]]
+scale = json.load(open("results/calibration.json"))["SICM"]["scale"]
+# image: 2D float array (any value in the holes), mask: True = missing
+mean, aleatoric, epistemic = predict(nets, np.where(mask, 0, image), mask, 0)
+std = np.sqrt(aleatoric**2 + epistemic**2) * scale
+```

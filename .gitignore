@@ -9,3 +9,5 @@ __pycache__/
 results/tmp/
 data/*.npy
 results/tmp*
+results/official_cli/**/*.npy
+results/official_cli/**/*.png
