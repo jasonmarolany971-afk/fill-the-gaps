@@ -70,3 +70,8 @@ Protocol written BEFORE any training. The challenge asks for "structural and per
 - **Choice on validation only** (region STEM_LB, 8 frames x 17 masks, once as is and once with simulated clusters). A candidate is eligible if, on both versions, its PSNR is no more than 0.05 dB and its SSIM no more than 0.001 below `stem_v3`. It must also either bring the lattice amplitude ratio at least 0.05 closer to 1, or gain at least 0.05 dB on both versions. If both candidates qualify, the one with the amplitude ratio closest to 1 wins. If none qualifies, `stem_v3` stays.
 - **Test**: run once, after the choice, for the report. The STEM test region has already been looked at, so this is NOT a blind score. The result is reported whatever it is, and it does not change the choice.
 - Checks on validation before training (`logs/lattice_check.log`, `logs/lattice_check2.log`): hidden pixels cannot leak into the lattice input. `stem_v3` already knows the lattice better than the Fourier estimate (correlation 0.40 against 0.28 with the neighbouring frames; best mix 0.42). Little gain is expected from the input alone. Protocol unchanged.
+
+## Quick points (17 Dec, asked by Jason)
+- MSE added to the main table of the report (`src/mse_table.py`, `logs/mse_table.log`). Normalised by the squared range, because raw units differ between datasets.
+- Next-frame gain split into "previous frame" and "choice of lines" (`logs/next_frame_split.log`). New finding: at 10 % on S4 with the previous frame, guided lines are 0.37 dB WORSE than regular lines. Now in the report, the outline and the notes of slide 7.
+- `reconstruct()` in `src/model.py` returns the raw uncertainty by default. Chosen after seeing the held-out result.

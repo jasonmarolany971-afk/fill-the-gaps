@@ -39,6 +39,7 @@
 **7. Choosing the lines of the next frame**
 - Two real sequences, closed loop, 20 % of lines: +0.8 and +1.6 dB over regular lines
 - 20 % guided lines are worth about 25 to 27 % regular lines
+- If the network also sees the previous frame: +1.2 and +1.9 dB (0.35 and 0.64 dB of it from that frame itself). At 10 % on S4, regular lines are then better by 0.4 dB
 - The lines follow the moving cell edge on their own
 - *Figures: `figures/07b_next_frame_lines.png` (main), `figures/07_next_frame_gain.png`*
 

@@ -1,0 +1,7 @@
+stem_v4a 2.35677 M params
+biharmonic pre-fill on the same cases
+                                 PSNR    SSIM       r
+split                                               
+stem_val                     18.8508  0.4921  0.2012
+stem_val+simulated clusters  22.4468  0.5869  0.7376
+it 1084 2.5min loss -2.4352 | stem_val: PSNR 21.11 SSIM 0.5601 r 0.3287 cov90 0.929 | stem_val+simulated clusters: PSNR 23.84 SSIM 0.6509 r 0.7796 cov90 0.911 | score 3.149
