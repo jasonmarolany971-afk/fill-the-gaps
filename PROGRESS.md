@@ -79,3 +79,7 @@ Protocol written BEFORE any training. The challenge asks for "structural and per
 - MSE added to the main table of the report (`src/mse_table.py`, `logs/mse_table.log`). Normalised by the squared range, because raw units differ between datasets.
 - Next-frame gain split into "previous frame" and "choice of lines" (`logs/next_frame_split.log`). New finding: at 10 % on S4 with the previous frame, guided lines are 0.37 dB WORSE than regular lines. Now in the report, the outline and the notes of slide 7.
 - `reconstruct()` in `src/model.py` returns the raw uncertainty by default. Chosen after seeing the held-out result.
+
+## Submission (17 Dec)
+- Official page: kaliningroup.github.io/mic_hackathon_3/submissions. Deadline 17 Dec 23:59 EST = 18 Dec 05:59 in Paris. Form: tally.so/r/rD64k2 (public code link, 2-3 min video, write-up of 2 pages max).
+- Prepared: `submission/WRITEUP.md`, `submission/VIDEO_SCRIPT.md`. Still missing: public repository, recorded video, public write-up link.
