@@ -18,6 +18,8 @@ uv pip install -r starter_kit/requirements.txt -r starter_kit/requirements-ml.tx
 python starter_kit/check_setup.py
 ```
 
+If the project folder is synced by iCloud (macOS), name the environment `.venv.nosync`. Otherwise macOS may move its files to the cloud, and imports then time out.
+
 ## Get the data
 ```bash
 git clone --depth 1 https://github.com/KalininGroup/2026_ML_for_Microscopy external/starter
@@ -40,6 +42,7 @@ The Zenodo record only contains SICM images. STEM = the 50-frame graphene HAADF-
 | Final SICM ensemble | `python src/train.py sicm_v2 sicm 40 2`<br>`python src/train.py sicm_v2b sicm 36 4 32 logmse sicmB`<br>`python src/train.py sicm_v2c sicm 36 5 32 logmse sicmB` | `models/sicm_v2*.pt` |
 | STEM model, run 1 | `python src/train.py stem_v2 stem 20 3` | `models/stem_v2.pt` |
 | Final STEM model (post-hoc) | `CONTAMINATE=1 python src/make_bank.py stem 5000 55 stemC`<br>`python src/train.py stem_v3 stem 28 7 32 logmse stemC` | `models/stem_v3.pt` |
+| Periodic constraint for STEM (post-hoc, not kept) | `python src/lattice_check.py; python src/lattice_check2.py`<br>`src/stem_lattice_chain.sh`<br>`python src/choose_stem.py stem_val stem_v3,stem_v4a,stem_v4b stem_choice_val`<br>`python src/choose_stem.py stem_test stem_v3,stem_v4a,stem_v4b stem_choice_test` | `models/stem_v4*.pt`, `results/stem_choice_*.csv` |
 | Calibration + final metrics | `python src/uncertainty.py` | `results/calibration.json`, `results/model_final.csv` |
 | Recalibration from full scans (post-hoc) | `python src/recalibrate.py` | `results/recalibration.csv` |
 | Budget and pattern study | `python src/budget.py` | `results/budget.csv` |

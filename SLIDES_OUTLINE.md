@@ -44,9 +44,9 @@
 - *Figures: `figures/07b_next_frame_lines.png` (main), `figures/07_next_frame_gain.png`*
 
 **8. Limits and next steps**
-- The lattice is kept, but its amplitude drops by about 30 %
+- The lattice is kept, but its amplitude drops by about 30 %. A lattice constraint restores it (0.69 to 1.06 of the truth) but costs 0.1 dB, so it is not in the final model
 - Few independent samples, and only one STEM material
-- Next: generative samples, a lattice constraint, a live microscope test
+- Next: generative samples, more STEM materials, a live microscope test
 - *Figure: `figures/08_stem_lattice.png`*
 
 ## Questions to expect

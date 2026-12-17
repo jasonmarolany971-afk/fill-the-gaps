@@ -168,7 +168,22 @@ Smallest tested fraction of the scan that reaches the target mean SSIM on missin
 | U-Net mean | 0.69 | 3.67 | 0.315 |
 | U-Net sample | 0.77 | 2.81 | 0.062 |
 
-The U-Net keeps the lattice peaks as visible above the background as in the truth, but **damps their amplitude by about 30 %**. When unsure, the mean prediction fades towards a flat value. We did not add a periodic constraint to the network.
+The U-Net keeps the lattice peaks as visible above the background as in the truth, but **damps their amplitude by about 30 %**. When unsure, the mean prediction fades towards a flat value.
+
+**Does a periodic constraint fix it? Yes for the amplitude, at a small cost in accuracy.** This extra experiment was run after the final evaluation, with its choice rule written first (`PROGRESS.md`). We trained two variants of the STEM network, 28 minutes each:
+- *lattice input*: the network also receives the periodic part of the image, estimated by Fourier filtering from the measured pixels only;
+- *lattice input + loss*: the training also penalises a wrong energy of the lattice peaks inside the holes.
+
+| STEM network | Validation PSNR (dB) | Validation peak amplitude / truth | Test PSNR (dB) | Test SSIM | Test peak amplitude / truth |
+|---|---|---|---|---|---|
+| **kept model** | **20.66** | 0.67 | **23.68** | 0.661 | 0.69 |
+| lattice input | 20.64 | 0.72 | 23.68 | 0.662 | 0.75 |
+| lattice input + loss | 20.58 | **1.10** | 23.57 | 0.660 | **1.06** |
+
+- **We kept the model without the constraint.** The rule allowed a loss of at most 0.05 dB and 0.001 SSIM on validation. The lattice loss costs 0.08 to 0.09 dB there. The lattice input alone narrowly misses the rule (amplitude gain 0.048 for a required 0.05, SSIM 0.0012 lower on images with simulated clusters).
+- The lattice input adds little because the network already finds the lattice by itself, better than the Fourier estimate (correlation with the neighbouring frames 0.40 against 0.28, on validation).
+- If the lattice amplitude matters more than the pixel error, the last variant is the better choice (`models/stem_v4b.pt`). It overshoots by 19 % on pixel runs. On this test it stays above Telea (23.57 against 23.39 dB).
+- As for run 2, the test region had already been seen, so these test scores are not blind.
 
 **Samples instead of one average.** Adding noise drawn from the predicted uncertainty gives a STEM texture close to the real one (spectrum error 0.062 against 0.315), at a cost of 3 dB in PSNR. On SICM the same recipe fails: it adds too much mid-frequency roughness (spectrum error 0.192 against 0.181). A real generative model is needed there.
 
@@ -187,7 +202,7 @@ The U-Net keeps the lattice peaks as visible above the background as in the trut
 
 ## 9. Next steps
 1. A generative model (for example diffusion) for realistic SICM samples.
-2. A lattice term in the STEM loss, to recover peak amplitude.
+2. Larger masks in training, since large holes are where the SICM model falls slightly behind biharmonic.
 3. A calibration that transfers: fitted on several scenes instead of one, with a detector for unfamiliar images.
 4. More STEM materials, and a test on a live microscope.
 

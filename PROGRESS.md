@@ -20,10 +20,10 @@ Les 8 phases sont faites. Tout est en local (commits git, rien n'a été poussé
 - [x] Phase 3: calibration and test metrics (`results/model_final.csv`, `logs/uncertainty.log`, `logs/tables.log`)
 - [x] Phase 4: budget study (`results/budget.csv`, `results/min_budget.csv`, `logs/budget.log`)
 - [x] Phase 5: next-frame lines (`results/next_frame_test.csv`, `logs/next_frame_test.log`)
-- [x] Phase 6: plausibility (`results/plausibility.csv`, `logs/plausibility.log`, `logs/stem_noise.log`). No periodic constraint was added to the network.
+- [x] Phase 6: plausibility (`results/plausibility.csv`, `logs/plausibility.log`, `logs/stem_noise.log`). Periodic constraint tested on 17 Dec, not kept (see below).
 - [x] Phase 7: held-out dataset E_2022 (in `results/model_final.csv`)
 - [x] Phase 8: README, REPORT, SLIDES_OUTLINE, demo, figures
-- Possible next: lattice term in the STEM loss, generative SICM samples, calibration fitted on several scenes.
+- Possible next: larger training masks, generative SICM samples, calibration fitted on several scenes.
 
 ## Environment
 Apple M4, 16 GB, MPS. `.venv` (Python 3.12, uv). Official scripts copied UNMODIFIED into `starter_kit/`.
@@ -70,6 +70,10 @@ Protocol written BEFORE any training. The challenge asks for "structural and per
 - **Choice on validation only** (region STEM_LB, 8 frames x 17 masks, once as is and once with simulated clusters). A candidate is eligible if, on both versions, its PSNR is no more than 0.05 dB and its SSIM no more than 0.001 below `stem_v3`. It must also either bring the lattice amplitude ratio at least 0.05 closer to 1, or gain at least 0.05 dB on both versions. If both candidates qualify, the one with the amplitude ratio closest to 1 wins. If none qualifies, `stem_v3` stays.
 - **Test**: run once, after the choice, for the report. The STEM test region has already been looked at, so this is NOT a blind score. The result is reported whatever it is, and it does not change the choice.
 - Checks on validation before training (`logs/lattice_check.log`, `logs/lattice_check2.log`): hidden pixels cannot leak into the lattice input. `stem_v3` already knows the lattice better than the Fourier estimate (correlation 0.40 against 0.28 with the neighbouring frames; best mix 0.42). Little gain is expected from the input alone. Protocol unchanged.
+- RESULT, validation (`logs/stem_choice_val.log`): lattice amplitude ratio 0.67 (`stem_v3`), 0.72 (`stem_v4a`), 1.10 (`stem_v4b`). PSNR against `stem_v3`: -0.02 dB (v4a), -0.08 and -0.09 dB (v4b). Neither is eligible (v4a: SSIM -0.0012 on simulated clusters, amplitude gain 0.048 < 0.05). **`stem_v3` stays.**
+- RESULT, single test pass (`logs/stem_choice_test.log`, not blind): 23.68 / 23.68 / 23.57 dB, amplitude 0.69 / 0.75 / 1.06. It does not change the choice. `stem_v4b` is kept in `models/` as an option when the amplitude matters most.
+- The runs last the same time, not the same number of iterations (8198, 11407, 8210), so the comparison between networks is not perfectly equal.
+- Incident: macOS had moved 11,000 files of `.venv`, the data and `stem_v3.pt` to iCloud, so the first comparison crashed on a read timeout (no result produced). Files were brought back and checked against git. The environment was rebuilt with the same versions in `.venv.nosync`, which iCloud ignores. `stem_v3` gives the same test PSNR as before (23.678 dB).
 
 ## Quick points (17 Dec, asked by Jason)
 - MSE added to the main table of the report (`src/mse_table.py`, `logs/mse_table.log`). Normalised by the squared range, because raw units differ between datasets.
