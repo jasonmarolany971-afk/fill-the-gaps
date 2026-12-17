@@ -5,6 +5,7 @@ Closed loop: no strategy except 'oracle' ever sees the true previous or next fra
             (+ virtual error, + frame-to-frame change), turned into a line density, rows placed at its quantiles
  '+prev'  : same lines, but the reconstruction network also receives the previous reconstruction (temporal model)
  '+copy'  : naive reference, skipped lines are copied from the previous reconstruction
+ checked  : guided rows, or regular rows when the model predicts a lower error with them (virtual scan of the last reconstruction)
  oracle   : same density rule, computed on the true next frame (reference only: not usable in practice, and not a strict upper bound)
 usage: next_frame.py tag models seqs budgets strategies [w_var,w_motion,power]   (env TEMPORAL=model name)"""
 from model import *; import time, os
@@ -52,6 +53,10 @@ def run(a):
         if strat=="random": k=np.zeros(H,bool); k[rng.choice(H,n,replace=False)]=True
         elif strat=="uniform" or (t==0 and strat!="oracle"): k=grid(H,n,(.25,.75)[t%2])
         elif strat=="oracle": k=pick(density(models,g,None,n,w),n)
+        elif strat=="checked":                                           # 18 Dec: keep guided rows only if the model predicts a lower error with them
+            kg=anchor(pick(density(models,hist[-1],align(hist[-2],hist[-1],slice(None)) if len(hist)>1 else None,n,w),n)); ku=anchor(grid(H,n,(.25,.75)[t%2]))
+            pv=lambda q:(lambda r,a,e:float((a**2+e**2).mean()))(*predict(models,np.where(np.repeat(~q[:,None],g.shape[1],1),0,hist[-1]),np.repeat(~q[:,None],g.shape[1],1),0))
+            k=kg if pv(kg)<=pv(ku) else ku
         else: k=pick(density(models,hist[-1],align(hist[-2],hist[-1],slice(None)) if len(hist)>1 else None,n,w),n)
         k=anchor(k); m=np.repeat(~k[:,None],g.shape[1],1); r,al,ep=reconstruct(models,tm,how,np.where(m,0,g),m,k,hist); hist=(hist+[r])[-2:]
         R.append(dict(seq=seq,budget=B,strategy=full,t=t,key=key,w=str(w),seed=seed,**compute_metrics(g,r,m,np.sqrt(al**2+ep**2)),**{'interior_'+q:v for q,v in compute_metrics(g[4:-4],r[4:-4],None).items() if q in('PSNR','SSIM','MSE')})); rows.append(k)

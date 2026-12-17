@@ -43,14 +43,15 @@
 - The lines follow the moving cell edge on their own
 - *Figures: `figures/07b_next_frame_lines.png` (main), `figures/07_next_frame_gain.png`*
 
-**8. Limits and next steps**
-- The lattice is kept, but its amplitude drops by about 30 %. A lattice constraint restores it (0.69 to 1.06 of the truth) but costs 0.1 dB, so it is not in the final model
-- Few independent samples, and only one STEM material
-- Next: generative samples, more STEM materials, a live microscope test
-- *Figure: `figures/08_stem_lattice.png`*
+**8. More realistic fills, and the limits** (updated 18 Dec)
+- SICM: a stochastic network draws several plausible fills. Texture error (official spectrum metric) 0.18 to 0.09, but the values are slightly off, and each sample is 3 dB less accurate than the average
+- Graphene: the average damps the lattice to 0.69 of the truth. A light periodic constraint, chosen on validation, brings it to 0.79 for 0.005 dB and is now the default (retraining with a lattice loss gives 1.06 but costs 0.11 dB)
+- Few independent samples, and only one STEM material; line skipping simulated
+- Next: a generative model that also gets the SICM values right, more STEM materials, a live microscope test
+- *Figures: `figures/10_sicm_samples.png`, `figures/08_stem_lattice.png`; slide images from `src/slide_figs.py samples_ lattice_`*
 
 ## Questions to expect
 - **Is +1 dB a lot?** It is about 20 % less squared error. The image is already smooth, so the gain is concentrated on cell edges.
 - **Did you tune on the test set?** Not for SICM accuracy or the line rule. The STEM fix and the calibration floor came after a first test run. We show both runs.
 - **Why not random lines, as in compressed sensing?** They leave wide gaps. Regular lines were better at almost every budget.
-- **Why no diffusion model?** One night on a laptop. It is the first next step.
+- **Why no diffusion model?** One night on a laptop. A lighter stochastic network, trained with an energy score, gets the SICM texture closer but not yet the distribution of values. A diffusion model is the first next step.

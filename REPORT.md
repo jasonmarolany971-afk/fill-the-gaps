@@ -5,9 +5,10 @@ Challenge 1.2, Microscopy Hackathon 3. All metrics come from the official, unmod
 ## Summary
 - **Reconstruction.** On SICM scenes never seen in training, the U-Net reaches 41.06 dB PSNR and 0.981 SSIM, against 40.08 dB and 0.975 for the best classical method (biharmonic). It wins in 95 % of 408 image-mask cases.
 - **Generalisation.** On a dataset kept out entirely (2022 neurons), the gain shrinks but remains: 32.01 against 31.39 dB, better in 84 % of 731 cases.
-- **STEM.** Our first model lost to Telea on the test region (22.29 against 23.39 dB). After a fix designed with knowledge of that failure, it reaches 23.68 dB. This second number is not a blind test.
+- **STEM.** Our first model lost to Telea on the test region (22.29 against 23.39 dB). After a fix designed with knowledge of that failure, it reaches 23.68 dB. This second number is not a blind test. A periodic constraint chosen on validation on 18 Dec, now the default, raises the lattice amplitude in the holes from 0.69 to 0.79 of the truth for 0.005 dB (23.67 dB).
 - **Uncertainty.** The 90 % intervals contain the truth 92 % of the time on SICM test and 91 % on STEM test, but only 82 % on the held-out dataset. Recalibrating on one full scan of that dataset brings it to 87 % on average, with a large spread; the raw network gives 90 %.
-- **Next frame.** On two real time-lapse sequences with 20 % of lines measured, choosing lines from the predicted uncertainty gains 0.8 and 1.6 dB over regular lines, and 3.9 and 4.5 dB over random lines. Also giving the previous frame to the network brings the total to 1.2 and 1.9 dB, of which 0.35 and 0.64 dB come from the previous frame itself. At 10 % of lines, guiding does not always help.
+- **Plausible samples (18 Dec).** A stochastic version of the SICM network draws several fills whose texture is much closer to the truth: the official spectrum error drops from 0.181 for the mean to 0.088 for a sample on SICM test. Their value distribution is slightly worse, so the criterion set beforehand is only partly met.
+- **Next frame.** On two real time-lapse sequences with 20 % of lines measured, choosing lines from the predicted uncertainty gains 0.8 and 1.6 dB over regular lines, and 3.9 and 4.5 dB over random lines. Also giving the previous frame to the network brings the total to 1.2 and 1.9 dB, of which 0.35 and 0.64 dB come from the previous frame itself. At 10 % of lines, guiding does not always help, and a self-check tried on 18 Dec did not fix it on validation.
 
 ## 1. Data and protocol
 | Set | Content | Used for |
@@ -148,6 +149,7 @@ Smallest tested fraction of the scan that reaches the target mean SSIM on missin
 - **At 10 % on S4, choosing the lines is worse than regular lines** once the network has the previous frame (better on only 30 % of the frames). With so few lines, regular spacing is the safer choice there.
 - By linear interpolation between the tested budgets, 20 % guided lines match about 25 % (S4) and 27 % (S5) regular lines.
 - At 10 % on S4 the guided rule brings almost nothing, and SSIM drops by 0.009.
+- **A self-check did not fix it (18 Dec).** Keeping the guided rows only when the model predicts a lower error with them than with regular rows lost 0.56 dB at 10 % on the validation sequence (0.19 dB with the previous frame). So it was not adopted and not tested (`logs/next_frame_val_checked.log`). The predicted variance does not tell when guided rows will fail.
 - An explicit motion term did not help on validation, so it is not used. The rule follows the cell because the uncertainty follows its edge.
 - A glitch can mislead it. Frame 34 of S5 has a few corrupted scan lines. One was measured, so the rule put 16 of its 40 lines there in frame 35. The rule lost 1.4 and 1.0 dB on those two frames, then recovered.
 - This experiment uses one network, not the ensemble.
@@ -176,18 +178,46 @@ The U-Net keeps the lattice peaks as visible above the background as in the trut
 
 | STEM network | Validation PSNR (dB) | Validation peak amplitude / truth | Test PSNR (dB) | Test SSIM | Test peak amplitude / truth |
 |---|---|---|---|---|---|
-| **kept model** | **20.66** | 0.67 | **23.68** | 0.661 | 0.69 |
+| **kept network (`stem_v3`)** | **20.66** | 0.67 | **23.68** | 0.661 | 0.69 |
 | lattice input | 20.64 | 0.72 | 23.68 | 0.662 | 0.75 |
 | lattice input + loss | 20.58 | **1.10** | 23.57 | 0.660 | **1.06** |
 
-- **We kept the model without the constraint.** The rule allowed a loss of at most 0.05 dB and 0.001 SSIM on validation. The lattice loss costs 0.08 to 0.09 dB there. The lattice input alone narrowly misses the rule (amplitude gain 0.048 for a required 0.05, SSIM 0.0012 lower on images with simulated clusters).
+- **We kept the network trained without them.** The rule allowed a loss of at most 0.05 dB and 0.001 SSIM on validation. The lattice loss costs 0.08 to 0.09 dB there. The lattice input alone narrowly misses the rule (amplitude gain 0.048 for a required 0.05, SSIM 0.0012 lower on images with simulated clusters).
 - The lattice input adds little because the network already finds the lattice by itself, better than the Fourier estimate (correlation with the neighbouring frames 0.40 against 0.28, on validation).
 - If the lattice amplitude matters more than the pixel error, the last variant is the better choice (`models/stem_v4b.pt`). It overshoots by 19 % on pixel runs. On this test it stays above Telea (23.57 against 23.39 dB).
 - As for run 2, the test region had already been seen, so these test scores are not blind.
 
+**A periodic constraint without retraining (18 Dec).** In the holes, we add beta times the lattice part of the U-Net fill: the fill kept only at its lattice peaks, 6 in each of the first two graphene rings, found on the image itself. beta was chosen on the validation quadrant with the rule above, written before the run (`PROGRESS.md`). The test ran once (`logs/stem_periodic_val.log`, `logs/stem_periodic_test.log`).
+
+| beta | Validation PSNR (dB) | Validation, simulated clusters: PSNR change (dB) | Validation peak amplitude / truth | Test PSNR (dB) | Test SSIM | Test peak amplitude / truth |
+|---|---|---|---|---|---|---|
+| 0 (network only, `stem_v3`) | 20.66 | +0.00 | 0.67 | 23.68 | 0.661 | 0.69 |
+| **0.25 (chosen by the rule, now the default)** | 20.66 | -0.02 | 0.83 | 23.67 | 0.662 | 0.79 |
+| 0.5 (lattice-preserving option) | 20.65 | -0.08 | 0.98 | 23.65 | 0.662 | 0.89 |
+
+- The rule picks 0.25: it costs at most 0.02 dB on validation and nearly halves the amplitude gap there (0.33 to 0.18). 0.5 brings the validation amplitude to 0.98 but costs 0.08 dB on images with simulated clusters, above the limit.
+- On test, beta 0.25 costs 0.005 dB on average, and beta 0.5 costs 0.03 dB. `reconstruct()` now applies 0.25 to STEM; 0.5 is one argument away.
+- Retraining with the lattice loss restores more (1.06) but costs more (0.11 dB). The trade-off is expected: when the phase of the lattice is uncertain, the most accurate average is a faded one.
+
 **Samples instead of one average.** Adding noise drawn from the predicted uncertainty gives a STEM texture close to the real one (spectrum error 0.062 against 0.315), at a cost of 3 dB in PSNR. On SICM the same recipe fails: it adds too much mid-frequency roughness (spectrum error 0.192 against 0.181). A real generative model is needed there.
 
-**SICM texture.** The height histogram is preserved (distribution distance 0.0015). Fine texture is smoother than reality, as with biharmonic.
+**SICM texture.** The height histogram is preserved (distribution distance 0.0015 over the 17 masks of section 3). Fine texture is smoother than reality, as with biharmonic.
+
+**A learned sampler for SICM (18 Dec).** The noise recipe failed because SICM errors are not simple noise. We trained a stochastic version of the SICM network instead: the same U-Net with two noise inputs, fine-tuned from `sicm_v2` for 25 minutes with an energy score on 8 x 8 patches of the holes (`src/train_es.py`, `logs/train_sicm_es.log`). The energy score is a proper scoring rule: it is lowest when the samples follow the true conditional distribution. Each call then draws one plausible fill. The protocol and the success criterion were written before the run, and the test ran once on the cases above (`src/plausibility_es.py`, `logs/plausibility_es.log`). Sample scores are averaged over 4 draws per case. The mean's numbers differ from section 3 because the cases differ: 12 test images and 4 mask settings here, 24 images and 17 settings there.
+
+| SICM test, 48 cases | U-Net mean | biharmonic | noise sample (17 Dec) | **learned sample (18 Dec)** |
+|---|---|---|---|---|
+| Spectrum error (lower = closer texture) | 0.181 | 0.172 | 0.193 | 0.088 |
+| Distribution distance (lower = closer values) | 0.0023 | 0.0028 | 0.0041 | 0.0033 |
+| Gradient correlation | 0.713 | 0.698 | 0.581 | 0.624 |
+| PSNR (dB) | 39.31 | 38.70 | 33.92 | 36.07 |
+
+- **The texture is much closer to the truth.** The spectrum of a sample follows the truth up to about 0.35 cycles per pixel, where the mean loses its fine detail. The spectrum error halves, and a sample beats the mean on it in 77 % of the test cases. On the held-out dataset it drops from 0.280 to 0.207 (90 % of 172 cases). There, the old noise recipe has an even lower spectrum error (0.183), but at a larger cost in accuracy (27.16 against 28.86 dB) and in the distribution of values (0.0086 against 0.0077).
+- **The values are slightly off.** The distribution distance is worse than the mean's (sample better in only 8 % of test cases). So the criterion set beforehand is only partly met.
+- **Each sample is less accurate than the mean**, by 3.2 dB here, as expected: a sample adds the detail the mean cannot know. The mean of 16 samples is 0.44 dB below the U-Net mean, so the samples complete the deterministic network rather than replace it.
+- **The spread of 16 samples is a second uncertainty map.** It correlates with the error at 0.56 on test (0.50 held-out). Their 5-95 % range holds the truth 85 % of the time on test and 74 % on the held-out dataset; perfect samples would give 81 % with only 16 of them (`logs/sample_coverage_reference.log`). They are slightly cautious on test and too confident on new data, like the calibrated network.
+
+![samples](figures/10_sicm_samples.png)
 
 ![lattice](figures/08_stem_lattice.png)
 ![texture](figures/09_spm_texture.png)
@@ -201,7 +231,7 @@ The U-Net keeps the lattice peaks as visible above the background as in the trut
 - Line skipping was simulated from complete scans. Real time savings depend on the scanner.
 
 ## 9. Next steps
-1. A generative model (for example diffusion) for realistic SICM samples.
+1. A stronger generative model (for example diffusion) for SICM: the learned sampler of section 7 gets the texture right, not yet the distribution of values.
 2. Larger masks in training, since large holes are where the SICM model falls slightly behind biharmonic.
 3. A calibration that transfers: fitted on several scenes instead of one, with a detector for unfamiliar images.
 4. More STEM materials, and a test on a live microscope.

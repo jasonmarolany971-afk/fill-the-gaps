@@ -1,6 +1,6 @@
 # Video script
 
-Narration of `Fill_the_Gaps_video.mp4` (about 2 minutes, synthetic voice).
+Narration of `Fill_the_Gaps_video.mp4` (2 min 14 s, synthetic voice). Block 8 was rewritten on 18 December for the two new results on the last slide.
 
 **Slide 1, cover.** Fill the Gaps, by Jason Marolany. Scanning microscopes are slow, and living cells move while we scan them. So we measure only some of the lines, fill in the rest, and say how sure we are of each pixel.
 
@@ -16,4 +16,4 @@ Narration of `Fill_the_Gaps_video.mp4` (about 2 minutes, synthetic voice).
 
 **Animation, chosen lines over time.** Here is one of them. The chosen lines gather at the cell edge, and follow it as it moves. The model only sees its own past reconstructions.
 
-**Slide 8, limits.** There are limits. We have few test scenes, large holes are still hard, and line skipping was simulated from complete scans. In short: we fill the gaps, we know where we are unsure, and that tells the microscope where to look next. Thank you.
+**Slide 8, more realistic fills and limits.** Two more results. Our average image is smoother than reality. So a second network draws several plausible images, with a more realistic texture. On graphene, a light constraint brings back part of the lattice. There are limits: few test scenes, large holes are still hard, and line skipping was simulated. In short: we fill the gaps, we know where we are unsure, and that tells the microscope where to look next. Thank you.

@@ -41,7 +41,10 @@ def rows_():
     a.tick_params(colors="#C3CAD6"); a.xaxis.label.set_color("#C3CAD6"); a.yaxis.label.set_color("#C3CAD6"); [s.set_color("#4A5160") for s in a.spines.values()]; plt.savefig(O/"next_map.png",dpi=200,facecolor="#14171F"); plt.close()
 def lattice_():
     seq="STEM_RB"; g,m,r,u=rec(key(seq,0),"random_rows",.75); P,_=lattice_peaks(np.mean([fft_mag(images()[q].astype(float)) for q in f[f.seq==seq].key],0)); mu=g[~m].mean(); h=len(g)//2; w=np.s_[h-32:h+33,h-32:h+33]; G=fft_mag(np.where(m,g-mu,0)); lf=(0,np.percentile(G[w],99.5))
-    for n,a in (("truth",g),("unet",r)):
+    for n,a in (("truth",g),("unet",r),("constrained",np.where(m,r+.25*lattice_of(r),r))):   # constrained: the periodic constraint now applied by reconstruct() (beta 0.25, src/stem_periodic.py)
         f_=plt.figure(figsize=(4,4)); ax=f_.add_axes([0,0,1,1]); ax.imshow(fft_mag(np.where(m,a-mu,0))[w],cmap="magma",vmin=lf[0],vmax=lf[1],interpolation="nearest"); ax.axis("off"); ax.scatter([p[1]-h+32 for p in P],[p[0]-h+32 for p in P],s=330,facecolor="none",edgecolor="#4FE0BE",lw=2.2); plt.savefig(O/f"lattice_{n}.png",dpi=200); plt.close()
+def samples_():   # learned SICM sampler: the example of figure 10 (first S5 test image, random lines, 50 % missing), cropped on the cell
+    z=np.load(ROOT/"results/plausibility_es_figdata.npz"); c=np.s_[55:127,60:156]; lim=np.percentile(z["g"][c],[.5,99.5])
+    for n,a in (("truth",z["g"]),("mean",z["r"]),("sample1",z["S"][0]),("sample2",z["S"][1])): panel("samples_"+n,a[c],lim=lim,s=4)
 if __name__=="__main__":
-    for n in sys.argv[1:] or ["images_","accuracy_","sparsification_","budget_","rows_","lattice_"]: globals()[n]()
+    for n in sys.argv[1:] or ["images_","accuracy_","sparsification_","budget_","rows_","lattice_","samples_"]: globals()[n]()

@@ -1,17 +1,6 @@
 # PROGRESS
 
-## ☀️ MORNING BRIEF FOR JASON
-Les 8 phases sont faites. Tout est en local (commits git, rien n'a été poussé).
-- **SICM, scènes jamais vues** : 41,1 dB contre 40,1 dB pour la meilleure méthode classique ; meilleur dans 95 % des cas.
-- **Jeu de données jamais vu (neurones 2022)** : 32,0 contre 31,4 dB.
-- **STEM** : 23,7 contre 23,4 dB, mais seulement après une correction faite APRÈS avoir vu un premier échec sur le test (22,3 dB). À dire à l'oral.
-- **Incertitude** : intervalles à 90 % corrects à 92 % (SICM) et 91 % (STEM), seulement 82 % sur le jeu jamais vu.
-- **Image suivante, 20 % des lignes** : +0,8 et +1,6 dB par rapport à des lignes régulières, sur deux vraies séquences.
-- **Prêt** : `REPORT.md`, `SLIDES_OUTLINE.md`, `demo.ipynb` (exécuté), `figures/`, `README.md`.
-- **Slides** : faites (copie : `Fill_the_Gaps_slides.pdf`).
-- **À savoir** : le dépôt Zenodo officiel ne contient pas de STEM ; j'ai pris la vidéo graphène du challenge 2.2.
-
-À faire en premier : 1) lire le résumé et la section 8 de `REPORT.md` ; 2) demander à Zahra si un jeu STEM officiel existe .
+Decision log kept by the AI coding agent (Claude Code) while it worked, with the reason for each choice. See "How this project was made" in the README.
 
 ## Status
 - [x] Phase 0: setup, inventory, split (`logs/check_setup.log`, `logs/inventory.log`, `logs/dups.log`, `logs/make_split.log`)
@@ -84,3 +73,14 @@ Protocol written BEFORE any training. The challenge asks for "structural and per
 - Official page: kaliningroup.github.io/mic_hackathon_3/submissions. Deadline 17 Dec 23:59 EST = 18 Dec 05:59 in Paris. Form: tally.so/r/rD64k2 (public code link, 2-3 min video, write-up of 2 pages max).
 - Prepared: `submission/WRITEUP.md`, `submission/VIDEO_SCRIPT.md`. Still missing: public repository, recorded video, public write-up link.
 - Submitted on 17 Dec through Muse (ID bZ0O9yE) with temporary video and summary links that expire on 19 Dec. A new video was made from the real slides, plus an animation of the lines chosen on S5 (`submission/Fill_the_Gaps_video.mp4`, synthetic voice), and published on GitHub as a permanent copy.
+- README: section "How this project was made" (who did what). The summary written for Jason at the top of this log on 16 Dec was removed; its results are in `REPORT.md` (17 Dec).
+
+## Extra work before the deadline (night of 17 to 18 Dec, asked by Jason)
+Order: SICM samples, STEM periodic constraint, next frame at 10 %, real voice. Every choice is fixed on validation data before any test run. Each test runs once and is reported whatever the result.
+1. **SICM samples from a stochastic network.** The noise recipe of section 7 failed on SICM, so a learned sampler is tried. Protocol, fixed now: `sicm_v2` plus two noise inputs (white noise at full and at 1/8 resolution), fine-tuned for 25 minutes (seed 3) with an energy score on 8 x 8 patches of the holes. The energy score is a proper scoring rule: it is lowest when the samples follow the true conditional distribution. Bank rebuilt with the same command as for `sicm_v2` (`make_bank.py sicm 9000 12`). Checkpoint: lowest energy score on the validation scene S2. Test: once, on the cases and official metrics of section 7. Success: the spectrum error of one sample is below that of the mean, with no worse distribution distance.
+2. **STEM periodic constraint without retraining.** In the holes, add beta times the lattice part of the U-Net fill: the fill kept only at its lattice peaks (6 in each of the first two graphene rings, +-2 bins, found on the image itself). beta is chosen among 0.25, 0.5, 0.75, 1 and 1.5 on the validation quadrant with the rule of 17 Dec: at most 0.05 dB and 0.001 SSIM lost, with and without simulated clusters, and the amplitude gap reduced by at least 0.05. If no beta passes, `stem_v3` alone stays the default, and the beta whose validation amplitude is closest to 1 is reported as the lattice-preserving option. Test: once, for beta = 0, the chosen beta and that option.
+3. **Next frame at 10 %: a self-check, no new parameter.** On validation S2, guided lines already beat regular lines at 10 % (+1.1 dB), so tuning the floor on S2 cannot repair S4. New strategy `checked`: each frame, virtually scan the last reconstruction with the guided rows and with the regular rows, and keep the pattern with the lower predicted mean variance. Adopted if, on S2, it is never more than 0.05 dB below `adaptive` (whole-frame PSNR, 10, 20 and 30 %, with and without the previous frame). Then test once on S4 and S5, all budgets, against regular and guided lines.
+   - Result on S2 (`logs/next_frame_val_checked.log`): **not adopted**. Against `adaptive`: -0.56 dB at 10 %, -0.02 at 20 %, 0.00 at 30 %; with the previous frame: -0.19, -0.03 and -0.15 dB. The predicted variance does not tell when guided rows will fail. No test run. At 10 % the advice stays: regular lines when the budget is that low.
+2. (result) **STEM**: the rule chose beta = 0.25 (`logs/stem_periodic_val.log`); option beta = 0.5 (validation amplitude 0.98, but -0.08 dB with simulated clusters). Test, run once (`logs/stem_periodic_test.log`): beta 0 = 23.68 dB, amplitude 0.69; beta 0.25 = 23.67 dB, 0.79; beta 0.5 = 23.65 dB, 0.89. `reconstruct()` now applies beta = 0.25 to STEM. `lattice_of` moved to `core.py` (same code).
+1. (result) **SICM sampler**: trained 25 min, 4710 iterations, best validation energy score at the end (0.0307 at the start, 0.0265). Test, run once (`logs/plausibility_es.log`): spectrum error 0.181 (mean) -> 0.088 (one sample); distribution distance 0.0023 -> 0.0033 (worse); PSNR -3.2 dB. **Criterion only partly met**: texture yes, distribution of values no. Held-out: spectrum 0.280 -> 0.207. The evaluation was run a second time only to fix the colours of figure 10: results bit-identical. Training banks deleted again afterwards (disk).
+- Slides and video (18 Dec, 00:30): slide 8 now shows the SICM samples (crop of the figure 10 example, chosen before looking: first S5 test image, random lines 50 %) and the STEM Fourier transform with the constraint (`src/slide_figs.py lattice_ samples_`). Narration block 8 rewritten for these two results; synthetic-voice video rebuilt (2 min 14 s). The end-card footer moved to the bottom of the frame.

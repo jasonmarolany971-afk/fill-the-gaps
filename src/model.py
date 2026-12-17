@@ -79,11 +79,14 @@ def apply_cal(s, measured, m, cal, key="scale"):
     return s if not cal else np.where(m, cal[key]*np.sqrt(s**2+(cal.get("floor", 0)*np.ptp(measured))**2), 0)
 
 _nets = {}
-def reconstruct(image, mask, modality="SICM", calibrated=False):
+def reconstruct(image, mask, modality="SICM", calibrated=False, lattice_beta=.25):
     """One call for a new image (mask: True = missing, any value in the holes). Returns the filled image and a std per pixel.
     The std is the RAW network output by default: our calibration does not transfer to another dataset (90 % intervals cover 82 %
-    of the held-out pixels with it, 90 % without). Use calibrated=True only for data like the validation scenes."""
+    of the held-out pixels with it, 90 % without). Use calibrated=True only for data like the validation scenes.
+    STEM: periodic constraint, lattice_beta x the lattice part of the fill is added in the holes (0.25 chosen on validation on
+    18 Dec; 0.5 keeps more of the lattice amplitude for about 0.03 dB; 0 = network only)."""
     import json
     st = modality == "STEM"; nets = _nets.get(modality) or _nets.setdefault(modality, [load(n) for n in json.load(open(ROOT/"models/final.json"))[modality]])
     x = np.where(mask, 0, image).astype(float); mean, a, e = predict(nets, x, mask, st); s = np.sqrt(a**2+e**2)
+    if st and lattice_beta: mean = np.where(mask, mean+lattice_beta*lattice_of(mean), mean)
     return mean, apply_cal(s, x[~mask], mask, json.load(open(ROOT/"results/calibration.json"))[modality]) if calibrated else s

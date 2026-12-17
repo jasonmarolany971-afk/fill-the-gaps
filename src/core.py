@@ -119,6 +119,19 @@ def lattice_part(x, m, b, n_iter=40, n_peaks=6):
         last = np.real(np.fft.ifft2(G * keep)); z = np.where(M, last, Y)
     return last[p:-p, p:-p] * sc
 
+def lattice_of(r, n_peaks=6):
+    """Lattice part of a filled STEM image (18 Dec): the image kept only at its lattice peaks, 6 in each of the first two
+    graphene rings, +-2 bins with their mirror, found on the image itself."""
+    p = 16; Y = np.pad(r-r.mean(), p, mode="reflect"); H, W = Y.shape; G = np.fft.fft2(Y); A = np.abs(G)
+    fr = np.hypot(np.fft.fftfreq(H)[:, None], np.fft.fftfreq(W)[None]); iy, ix = np.indices((H, W)); keep = np.zeros((H, W), bool)
+    for ring in ((fr > 1/16) & (fr < 1/11), (fr > 3**.5/16) & (fr < 3**.5/11)):
+        B = np.where(ring, A, 0)
+        for _ in range(n_peaks):
+            i, j = np.unravel_index(B.argmax(), B.shape)
+            near = (np.minimum((iy-i) % H, (i-iy) % H) <= 2) & (np.minimum((ix-j) % W, (j-ix) % W) <= 2)
+            near |= np.roll(near[::-1, ::-1], (1, 1), (0, 1)); keep |= near & ring; B[near] = 0
+    return np.real(np.fft.ifft2(G*keep))[p:-p, p:-p]
+
 BASELINES = {
     "linear": lambda x, m: interp_lines(x, m, "linear"),
     "cubic": lambda x, m: interp_lines(x, m, "cubic"),

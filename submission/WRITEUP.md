@@ -30,13 +30,14 @@ Each network was trained in 28 to 40 minutes on a laptop (Apple M4).
 - **Next frame.** On two real sequences with 20 % of the lines, choosing them from the uncertainty gains 0.8 and 1.6 dB over regular lines. If the network also receives the previous frame, the total is 1.2 and 1.9 dB, of which 0.35 and 0.64 dB come from that frame itself.
 
 ## Physical plausibility
-On graphene, the network keeps the lattice but damps its peaks to 0.69 of their true amplitude. We tested a periodic constraint: it brings them to 1.06, but costs 0.11 dB. This was more than the limit set before the experiment, so it is provided as an option, not as the final model.
+- **STEM lattice.** The network alone keeps the lattice but damps its peaks to 0.69 of their true amplitude: when unsure, an average fades. A periodic constraint without retraining adds part of the lattice back into the holes. Chosen on validation before the test, it brings the amplitude to 0.79 for 0.005 dB and is now the default; a stronger setting gives 0.89 for 0.03 dB. Retraining with a lattice loss gives 1.06 but costs 0.11 dB.
+- **SICM texture.** The average is smoother than real surfaces. A stochastic version of the network, trained with an energy score, draws several plausible fills. Their spectrum error is half that of the average (0.088 against 0.181), but their distribution of values is slightly worse (0.0033 against 0.0023), and each sample is 3.2 dB less accurate than the average, as expected for a sample.
 
 ## Limits
 - The first STEM model lost to Telea (22.29 dB) on a silicon cluster never seen in training. The STEM score above comes from a fix designed after seeing that failure. Both runs are reported.
 - There are only two SICM test scenes and one STEM sample.
 - Large holes are still hard: there, the U-Net is slightly below biharmonic on average.
-- With only 10 % of the lines, guided lines do not always beat regular ones.
+- With only 10 % of the lines, guided lines do not always beat regular ones. A self-check tried on 18 December did not fix this on validation, so it was not kept.
 - Line skipping was simulated from complete scans, not run on a live microscope.
 
 ## Reproducibility and disclosure
