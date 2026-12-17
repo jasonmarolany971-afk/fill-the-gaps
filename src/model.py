@@ -7,7 +7,8 @@ def block(i, o, p=0.):
     return nn.Sequential(nn.Conv2d(i, o, 3, padding=1, padding_mode="replicate"), nn.GroupNorm(8, o), nn.SiLU(),
                          nn.Conv2d(o, o, 3, padding=1, padding_mode="replicate"), nn.GroupNorm(8, o), nn.SiLU(), nn.Dropout2d(p))
 class UNet(nn.Module):
-    """inputs: biharmonic fill, linear fill, mask, modality flag [, prev frame, prev-valid flag, prev mask]"""
+    """inputs: biharmonic fill, linear fill, mask, modality flag [, prev frame, prev-valid flag, prev mask]
+    inc=5: biharmonic fill, linear fill, mask, modality flag, lattice part (STEM with periodic constraint)"""
     def __init__(s, inc=4, b=32, p=.05):
         super().__init__(); c = [b, 2*b, 4*b, 6*b]; s.inc = inc
         s.d = nn.ModuleList([block(inc if i == 0 else c[i-1], c[i], p if i > 1 else 0) for i in range(4)])
@@ -28,6 +29,16 @@ def ssim_loss(g, r, rng):
     c1, c2 = (.01*rng)**2, (.03*rng)**2
     return 1-((2*mg*mr+c1)*(2*c+c2))/((mg*mg+mr*mr+c1)*(vg+vr+c2))
 
+def lattice_loss(g, r, m):
+    """Squared log-ratio of lattice-peak energy (predicted / true) inside the holes. Peaks: bins of the first graphene ring
+    (period 11-16 px) where the TRUE spectrum stands out (> 2.5 x ring median). Training loss only."""
+    H, W = g.shape[-2:]; D = g.device; w = torch.hann_window(H, device=D)[:, None]*torch.hann_window(W, device=D)[None]
+    fr = torch.hypot(torch.fft.fftfreq(H, device=D)[:, None], torch.fft.rfftfreq(W, device=D)[None]); ring = (fr > 1/16) & (fr < 1/11)
+    n = m.sum((2, 3), keepdim=True).clamp(min=1); mu = (g*m).sum((2, 3), keepdim=True)/n
+    P = lambda a: (torch.fft.rfft2((a-mu)*m*w).abs()**2)[:, 0][:, ring]
+    T, R = P(g), P(r); k = (T > 6.25*T.median(1, keepdim=True).values).float(); e = 1e-3*T.mean(1)+1e-6
+    return (torch.log(((R*k).sum(1)+e)/((T*k).sum(1)+e))**2).mean()
+
 def make_input(b, l, m, mod):
     return torch.cat([b, l, m, torch.full_like(m, 0.)+mod], 1)
 
@@ -37,12 +48,16 @@ def prepare(x, m):
     mu = x[~m].mean(); sd = x[~m].std()+1e-6*max(1, abs(mu)); b, l = prefill(x, m)
     f = lambda a: np.clip((np.where(m, a, x)-mu)/sd, -60, 60).astype(np.float32); return f(b), f(l), mu, sd
 
+def lattice_in(x, m, b, sd):
+    return np.clip(lattice_part(x, m, b)/sd, -60, 60).astype(np.float32)
+
 @torch.no_grad()
 def predict(models, x, m, mod, extra=None, pre=None, mc=0):
     """Ensemble prediction. Returns mean (measured pixels copied back exactly), aleatoric std, epistemic std."""
-    b, l, mu, sd = pre or prepare(x, m); H, W = x.shape; ph, pw = (-H) % 16, (-W) % 16
+    b, l, mu, sd, *q = pre or prepare(x, m); H, W = x.shape; ph, pw = (-H) % 16, (-W) % 16
     t = lambda a: F.pad(torch.from_numpy(np.asarray(a, np.float32))[None, None], (0, pw, 0, ph), mode="replicate")
     I = make_input(t(b), t(l), t(m), float(mod))
+    if models[0].inc == 5: extra = q or [lattice_in(x, m, b*sd+mu, sd)]             # networks trained with the lattice input
     if extra is not None: I = torch.cat([I]+[t(e) for e in extra], 1)
     I = I.to(DEV); M, V = [], []
     for net in models:

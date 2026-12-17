@@ -61,3 +61,12 @@ Protocol written BEFORE running it (`src/recalibrate.py`). Added after the final
 - Compared with: the raw network (no calibration) and the current calibration (fitted on S2). Also reported: NLL, interval width, per-image spread, and 3 or 5 calibration images.
 - Secondary: refit the scale only, keep the S2 floor.
 - RESULT (`results/recalibration.csv`, `logs/recalibrate.log`): coverage 81.8 % -> 87.4 +- 6.3 % with one scan (73.7 to 97.8 %), 89.1 +- 3.5 % with three. The raw network is at 90.4 % with a better NLL (2.5 against 4.7). Recalibration from one scan is therefore NOT recommended; the slide that said "recalibrate first" was corrected.
+
+## Periodic constraint for STEM (17 Dec, asked by Jason)
+Protocol written BEFORE any training. The challenge asks for "structural and periodic constraints" on STEM; so far only the Fourier baseline has one, and the network damps the lattice peaks by about 30 %.
+- **Lattice input**: a fifth input channel. It is the periodic part of the image (graphene ring, period 11 to 16 px, and its second-order ring), estimated by iterative Fourier filtering from MEASURED pixels only.
+- **Lattice loss**: penalises the gap between predicted and true energy of the lattice peaks inside the holes.
+- **Two runs**, same images, masks and seed as `stem_v3` (bank seed 55, training seed 7, 28 min each): `stem_v4a` = lattice input only; `stem_v4b` = lattice input + lattice loss (weight 0.05). No other run is planned.
+- **Choice on validation only** (region STEM_LB, 8 frames x 17 masks, once as is and once with simulated clusters). A candidate is eligible if, on both versions, its PSNR is no more than 0.05 dB and its SSIM no more than 0.001 below `stem_v3`. It must also either bring the lattice amplitude ratio at least 0.05 closer to 1, or gain at least 0.05 dB on both versions. If both candidates qualify, the one with the amplitude ratio closest to 1 wins. If none qualifies, `stem_v3` stays.
+- **Test**: run once, after the choice, for the report. The STEM test region has already been looked at, so this is NOT a blind score. The result is reported whatever it is, and it does not change the choice.
+- Checks on validation before training (`logs/lattice_check.log`, `logs/lattice_check2.log`): hidden pixels cannot leak into the lattice input. `stem_v3` already knows the lattice better than the Fourier estimate (correlation 0.40 against 0.28 with the neighbouring frames; best mix 0.42). Little gain is expected from the input alone. Protocol unchanged.

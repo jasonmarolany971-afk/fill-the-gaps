@@ -96,6 +96,29 @@ def fourier_pocs(x, m, n_iter=150, floor=2):
         last = z; z = np.where(M, z, Y)
     return last[p:-p, p:-p] + mu
 
+def lattice_part(x, m, b, n_iter=40, n_peaks=6):
+    """Periodic part of a graphene STEM image, estimated from MEASURED pixels only (b = biharmonic pre-fill of the same x, m).
+    Flatten background and contrast, then alternate: keep the strongest peaks of the first (period 11-16 px) and second (x sqrt(3))
+    graphene rings / put the measured pixels back. Returned in raw image units, zero mean."""
+    from scipy.ndimage import gaussian_filter
+    w = (~m).astype(float); f = np.where(m, b, x); lo = gaussian_filter(f, 8); d = f - lo
+    n = gaussian_filter(w, 14) + 1e-3; sc = np.sqrt(gaussian_filter(d * d * w, 14) / n) + 1e-6 * (np.ptp(x[~m]) + 1e-12)
+    y = np.where(m, 0, np.clip(d / sc, -4, 4)); p = 16; Y = np.pad(y, p, mode="reflect"); M = np.pad(m, p, mode="reflect"); H, W = Y.shape
+    fr = np.hypot(np.fft.fftfreq(H)[:, None], np.fft.fftfreq(W)[None]); r1 = (fr > 1 / 16) & (fr < 1 / 11); r2 = (fr > 3**.5 / 16) & (fr < 3**.5 / 11)
+    iy, ix = np.indices((H, W)); z = Y.copy()
+    for t in range(n_iter):
+        G = np.fft.fft2(z)
+        if t % 10 == 0:                                                # (re)locate the peaks: n_peaks per ring, +-2 bins
+            keep = np.zeros((H, W), bool); A = np.abs(G)
+            for r in (r1, r2):
+                B = np.where(r, A, 0)
+                for _ in range(n_peaks):
+                    i, j = np.unravel_index(B.argmax(), B.shape)
+                    near = (np.minimum((iy - i) % H, (i - iy) % H) <= 2) & (np.minimum((ix - j) % W, (j - ix) % W) <= 2)
+                    near |= np.roll(near[::-1, ::-1], (1, 1), (0, 1)); keep |= near & r; B[near] = 0      # with its mirror, so the result is real
+        last = np.real(np.fft.ifft2(G * keep)); z = np.where(M, last, Y)
+    return last[p:-p, p:-p] * sc
+
 BASELINES = {
     "linear": lambda x, m: interp_lines(x, m, "linear"),
     "cubic": lambda x, m: interp_lines(x, m, "cubic"),
