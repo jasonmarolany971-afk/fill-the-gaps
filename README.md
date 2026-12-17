@@ -47,7 +47,7 @@ The Zenodo record only contains SICM images. STEM = the 50-frame graphene HAADF-
 | Next-frame lines | `TEMPORAL=temporal_v1 python src/next_frame.py test sicm_v2 S4_0616,S5_NNN 0.1,0.2,0.3 uniform,random,adaptive,oracle,uniform+prev,adaptive+prev 1,0,0.5` | `results/next_frame_test.csv` |
 | Plausibility | `python src/plausibility.py; python src/stem_noise.py` | `results/plausibility.csv` |
 | Official command-line check | `python src/official_cli.py` | `results/official_cli/` |
-| Report tables | `python src/tables.py` | `logs/tables.log` |
+| Report tables | `python src/tables.py; python src/mse_table.py; python src/next_frame_split.py` | `logs/tables.log`, `logs/mse_table.log`, `logs/next_frame_split.log` |
 | Figures | `python src/fig_data.py; python src/figures.py; python src/fig_examples.py` | `figures/` |
 | Demo | `python src/make_demo.py; jupyter nbconvert --to notebook --execute --inplace demo.ipynb` | `demo.ipynb` |
 
@@ -57,10 +57,7 @@ Training length is set in minutes, so another machine will run a different numbe
 ```python
 import sys; sys.path.insert(0, "src")
 from model import *
-import json
-nets = [load(n) for n in json.load(open("models/final.json"))["SICM"]]
-calib = json.load(open("results/calibration.json"))["SICM"]
 # image: 2D float array (any value in the holes), mask: True = missing
-mean, aleatoric, epistemic = predict(nets, np.where(mask, 0, image), mask, 0)
-std = apply_cal(np.sqrt(aleatoric**2 + epistemic**2), image[~mask], mask, calib)
+mean, std = reconstruct(image, mask, "SICM")          # or "STEM"
 ```
+`std` is the raw network uncertainty by default. On the held-out dataset its 90 % intervals covered 90 % of the missing pixels, against 82 % with our calibration. Pass `calibrated=True` only for images from the same instrument and settings as ours.

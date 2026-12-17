@@ -21,10 +21,10 @@ truth = images()[key].astype(float)
 mask  = bench_mask(key, truth.shape, pattern, missing, seed=123)   # True = missing
 measured = np.where(mask, 0, truth)                                # the method never sees the hidden pixels
 print(key, truth.shape, f"{mask.mean():.0%} missing")"""),
-M("## 2. Reconstruct, with a calibrated uncertainty per pixel\nMeasured pixels are copied back exactly."),
+M("## 2. Reconstruct, with an uncertainty per pixel\nMeasured pixels are copied back exactly. The calibration is used for our own SICM scenes and STEM sample only. On a new dataset (`E_2022`) it does not transfer, so the raw network uncertainty is kept."),
 C("""mod = "STEM" if seq.startswith("STEM") else "SICM"
 mean, aleatoric, epistemic = predict(models[mod], measured, mask, mod == "STEM")
-std = apply_cal(np.sqrt(aleatoric**2 + epistemic**2), truth[~mask], mask, calib[mod])
+std = apply_cal(np.sqrt(aleatoric**2 + epistemic**2), truth[~mask], mask, None if seq == "E_2022" else calib[mod])
 assert np.array_equal(mean[~mask], truth[~mask])
 ours = compute_metrics(truth, mean, mask, std)
 base = {n: compute_metrics(truth, run_fill(BASELINES[n], truth, mask), mask) for n in ("linear", "biharmonic", "telea")}

@@ -7,7 +7,7 @@ Challenge 1.2, Microscopy Hackathon 3. All metrics come from the official, unmod
 - **Generalisation.** On a dataset kept out entirely (2022 neurons), the gain shrinks but remains: 32.01 against 31.39 dB, better in 84 % of 731 cases.
 - **STEM.** Our first model lost to Telea on the test region (22.29 against 23.39 dB). After a fix designed with knowledge of that failure, it reaches 23.68 dB. This second number is not a blind test.
 - **Uncertainty.** The 90 % intervals contain the truth 92 % of the time on SICM test and 91 % on STEM test, but only 82 % on the held-out dataset. Recalibrating on one full scan of that dataset brings it to 87 % on average, with a large spread; the raw network gives 90 %.
-- **Next frame.** On two real time-lapse sequences with 20 % of lines measured, choosing lines from the predicted uncertainty gains 0.8 and 1.6 dB over regular lines, and 3.9 and 4.5 dB over random lines.
+- **Next frame.** On two real time-lapse sequences with 20 % of lines measured, choosing lines from the predicted uncertainty gains 0.8 and 1.6 dB over regular lines, and 3.9 and 4.5 dB over random lines. Also giving the previous frame to the network brings the total to 1.2 and 1.9 dB, of which 0.35 and 0.64 dB come from the previous frame itself. At 10 % of lines, guiding does not always help.
 
 ## 1. Data and protocol
 | Set | Content | Used for |
@@ -40,20 +40,22 @@ One shared SICM + STEM network was slightly worse on validation than one network
 ## 3. Reconstruction accuracy
 Mean ± std over images, each image averaged over its 17 masks.
 
-| Set | Method | PSNR (dB) | SSIM | Pearson | NRMSE |
-|---|---|---|---|---|---|
-| SICM test | line interpolation | 38.59 ± 4.26 | 0.963 | 0.935 | 0.0171 |
-| | Telea | 38.63 ± 4.35 | 0.968 | 0.944 | 0.0155 |
-| | biharmonic | 40.08 ± 4.35 | 0.975 | 0.954 | 0.0124 |
-| | **U-Net** | **41.06 ± 4.13** | **0.981** | **0.958** | **0.0110** |
-| Held-out dataset | line interpolation | 30.74 ± 3.64 | 0.930 | 0.920 | 0.0400 |
-| | biharmonic | 31.39 ± 3.57 | 0.941 | 0.933 | 0.0365 |
-| | **U-Net** | **32.01 ± 3.71** | **0.946** | **0.936** | **0.0340** |
-| STEM test | biharmonic | 21.72 ± 1.08 | 0.595 | 0.595 | 0.0847 |
-| | Fourier (periodic) | 22.43 ± 1.92 | 0.623 | 0.593 | 0.0805 |
-| | Telea | 23.39 ± 1.17 | 0.649 | 0.662 | 0.0690 |
-| | U-Net, run 1 (blind) | 22.29 ± 2.57 | 0.629 | 0.658 | 0.0811 |
-| | **U-Net, run 2 (post-hoc)** | **23.68 ± 1.19** | **0.662** | **0.690** | **0.0668** |
+| Set | Method | MSE / range² (×10⁻³) | PSNR (dB) | SSIM | Pearson | NRMSE |
+|---|---|---|---|---|---|---|
+| SICM test | line interpolation | 0.750 | 38.59 ± 4.26 | 0.963 | 0.935 | 0.0171 |
+| | Telea | 0.395 | 38.63 ± 4.35 | 0.968 | 0.944 | 0.0155 |
+| | biharmonic | 0.239 | 40.08 ± 4.35 | 0.975 | 0.954 | 0.0124 |
+| | **U-Net** | **0.185** | **41.06 ± 4.13** | **0.981** | **0.958** | **0.0110** |
+| Held-out dataset | line interpolation | 3.56 | 30.74 ± 3.64 | 0.930 | 0.920 | 0.0400 |
+| | biharmonic | 3.05 | 31.39 ± 3.57 | 0.941 | 0.933 | 0.0365 |
+| | **U-Net** | **2.45** | **32.01 ± 3.71** | **0.946** | **0.936** | **0.0340** |
+| STEM test | biharmonic | 7.79 | 21.72 ± 1.08 | 0.595 | 0.595 | 0.0847 |
+| | Fourier (periodic) | 7.65 | 22.43 ± 1.92 | 0.623 | 0.593 | 0.0805 |
+| | Telea | 4.95 | 23.39 ± 1.17 | 0.649 | 0.662 | 0.0690 |
+| | U-Net, run 1 (blind) | 7.39 | 22.29 ± 2.57 | 0.629 | 0.658 | 0.0811 |
+| | **U-Net, run 2 (post-hoc)** | **4.67** | **23.68 ± 1.19** | **0.662** | **0.690** | **0.0668** |
+
+The MSE is divided by the squared value range of each image, because raw units differ between datasets. The mean squared error drops by 22 % on SICM test and 20 % on the held-out dataset against biharmonic, and by 6 % on STEM against Telea. The raw official MSE, in squared image units, is in `logs/mse_table.log`.
 
 The spread between images is large because scenes differ, so the paired comparison is more informative. The U-Net gains +0.98 dB over biharmonic on SICM test (95 % bootstrap interval 0.85 to 1.11), +0.62 dB on the held-out dataset (0.53 to 0.71), and +0.29 dB over Telea on STEM (0.21 to 0.36). These intervals are optimistic, because frames of one scene are not independent.
 
@@ -95,7 +97,7 @@ Running the official command line on 48 separately masked test images gives the 
 
 - One scan beats the S2 calibration for 79 % of the choices, but beats the raw network for only 5 %.
 - With one scan, 58 % of the choices land within 5 points of 90 %; with three scans, 84 %.
-- Advice for a new instrument: start from the raw uncertainty, and recalibrate only once several full scans exist. The benefit is then narrower intervals (about 19 % narrower), not better coverage.
+- Advice for a new instrument: start from the raw uncertainty (now the default of `reconstruct` in the code; a choice made after seeing this result), and recalibrate only once several full scans exist. The benefit is then narrower intervals (about 19 % narrower), not better coverage.
 - Images that look like the calibration image (correlation above 0.9) were left out of its test set. 3 and 5 scans use 43 random draws.
 
 ## 5. How few lines, and which pattern?
@@ -131,6 +133,19 @@ Smallest tested fraction of the scan that reaches the target mean SSIM on missin
 | 30 % | guided | +1.09 ± 0.68 | +1.61 ± 1.18 |
 | | guided + previous frame | +1.26 ± 0.71 | +1.81 ± 1.11 |
 
+**Where does the gain with the previous frame come from?** Part of it is the extra input, not the choice of lines. With the previous frame given to the network in both cases:
+
+| Budget | Part of the gain | S4 | S5 |
+|---|---|---|---|
+| 10 % | previous frame alone (regular lines) | +0.67 | +1.05 |
+| | choice of lines | **-0.37** | +2.06 |
+| 20 % | previous frame alone (regular lines) | +0.35 | +0.64 |
+| | choice of lines | +0.81 | +1.30 |
+| 30 % | previous frame alone (regular lines) | +0.11 | +0.37 |
+| | choice of lines | +1.15 | +1.44 |
+
+- At 20 % and 30 %, both parts help on both sequences, and the choice of lines helps on 91 to 96 % of the frames.
+- **At 10 % on S4, choosing the lines is worse than regular lines** once the network has the previous frame (better on only 30 % of the frames). With so few lines, regular spacing is the safer choice there.
 - By linear interpolation between the tested budgets, 20 % guided lines match about 25 % (S4) and 27 % (S5) regular lines.
 - At 10 % on S4 the guided rule brings almost nothing, and SSIM drops by 0.009.
 - An explicit motion term did not help on validation, so it is not used. The rule follows the cell because the uncertainty follows its edge.
