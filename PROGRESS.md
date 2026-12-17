@@ -83,3 +83,4 @@ Protocol written BEFORE any training. The challenge asks for "structural and per
 ## Submission (17 Dec)
 - Official page: kaliningroup.github.io/mic_hackathon_3/submissions. Deadline 17 Dec 23:59 EST = 18 Dec 05:59 in Paris. Form: tally.so/r/rD64k2 (public code link, 2-3 min video, write-up of 2 pages max).
 - Prepared: `submission/WRITEUP.md`, `submission/VIDEO_SCRIPT.md`. Still missing: public repository, recorded video, public write-up link.
+- Submitted on 17 Dec through Muse (ID bZ0O9yE) with temporary video and summary links that expire on 19 Dec. A new video was made from the real slides, plus an animation of the lines chosen on S5 (`submission/Fill_the_Gaps_video.mp4`, synthetic voice), and published on GitHub as a permanent copy.
