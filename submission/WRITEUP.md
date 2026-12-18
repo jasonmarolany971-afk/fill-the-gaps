@@ -1,6 +1,6 @@
 # Fill the Gaps: probabilistic microscopy inpainting and next-frame scan prediction
 
-Jason Marolany. Challenge 1.2, 3rd Machine Learning for Microscopy Hackathon, December 2026.
+Jason Marolany. Challenge 1.2, 3rd Machine Learning for Microscopy Hackathon, December 2026. Code, models and full report: https://github.com/jasonmarolany971-afk/fill-the-gaps
 
 ## Problem
 Scanning microscopes are slow, and living samples move between frames. We measure only some of the lines, reconstruct the rest, say how confident we are in each pixel, and use that confidence to choose which lines to measure in the next frame.

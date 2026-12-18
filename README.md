@@ -2,7 +2,7 @@
 
 Microscopy Hackathon 3, challenge 1.2. Scanning microscopes are slow. We measure only some of the lines, reconstruct the rest, say how confident we are in each pixel, and use that confidence to choose which lines to measure in the next frame.
 
-**Start here:** [video, 2 min 51 s](https://github.com/jasonmarolany971-afk/fill-the-gaps/releases/download/hackathon-submission/Fill_the_Gaps_video.mp4) (also in [`submission/`](submission/Fill_the_Gaps_video.mp4)), [two-page summary](submission/WRITEUP.md), [slides (PDF)](Fill_the_Gaps_slides.pdf).
+**Start here:** [video, 2 min 51 s](https://github.com/jasonmarolany971-afk/fill-the-gaps/releases/download/hackathon-submission/Fill_the_Gaps_video.mp4) (also in [`submission/`](submission/Fill_the_Gaps_video.mp4)), [two-page summary](submission/WRITEUP.md) ([PDF](https://github.com/jasonmarolany971-afk/fill-the-gaps/releases/download/hackathon-submission/Fill_the_Gaps_writeup.pdf)), [slides (PDF)](Fill_the_Gaps_slides.pdf).
 
 Results, figures and limitations are in [REPORT.md](REPORT.md). The slide plan is in [SLIDES_OUTLINE.md](SLIDES_OUTLINE.md). [PROGRESS.md](PROGRESS.md) lists every decision and its reason.
 
