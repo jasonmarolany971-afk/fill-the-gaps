@@ -2,13 +2,13 @@
 
 Microscopy Hackathon 3, challenge 1.2. Scanning microscopes are slow. We measure only some of the lines, reconstruct the rest, say how confident we are in each pixel, and use that confidence to choose which lines to measure in the next frame.
 
-**Start here:** [video, 2 min 14 s](https://github.com/jasonmarolany971-afk/fill-the-gaps/releases/download/hackathon-submission/Fill_the_Gaps_video.mp4) (also in [`submission/`](submission/Fill_the_Gaps_video.mp4)), [two-page summary](submission/WRITEUP.md), [slides (PDF)](Fill_the_Gaps_slides.pdf).
+**Start here:** [video, 2 min 51 s](https://github.com/jasonmarolany971-afk/fill-the-gaps/releases/download/hackathon-submission/Fill_the_Gaps_video.mp4) (also in [`submission/`](submission/Fill_the_Gaps_video.mp4)), [two-page summary](submission/WRITEUP.md), [slides (PDF)](Fill_the_Gaps_slides.pdf).
 
 Results, figures and limitations are in [REPORT.md](REPORT.md). The slide plan is in [SLIDES_OUTLINE.md](SLIDES_OUTLINE.md). [PROGRESS.md](PROGRESS.md) lists every decision and its reason.
 
 ## How this project was made
 - **Jason Marolany** chose the challenge, gave the agent its brief and rules (official metrics only, no data leakage, report every failure), approved the follow-up experiments it proposed, and is responsible for the submission.
-- **Claude Code** (Anthropic), an AI coding agent, wrote the code, ran the experiments on his Mac, and wrote the report, the slides and the video (synthetic voice). Every commit is marked `Co-Authored-By: Claude`.
+- **Claude Code** (Anthropic), an AI coding agent, wrote the code, ran the experiments on his Mac, and wrote the report, the slides and the video. Jason recorded the narration himself. Every commit is marked `Co-Authored-By: Claude`.
 - [PROGRESS.md](PROGRESS.md) is the agent's own log of decisions.
 - The submission form was filled in with Muse, another AI agent.
 

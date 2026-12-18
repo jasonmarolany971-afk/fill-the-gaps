@@ -1,8 +1,8 @@
 # Video script
 
-Narration of `Fill_the_Gaps_video.mp4` (2 min 14 s, synthetic voice). Block 8 was rewritten on 18 December for the two new results on the last slide.
+Narration of `Fill_the_Gaps_video.mp4` (2 min 51 s), read and recorded by Jason Marolany on 18 December. Silences longer than 0.6 s were shortened to 0.45 s (no word cut), and the text is burned in as captions, timed on the pauses of the voice; the same captions are in `Fill_the_Gaps_video.srt`. Blocks 1 and 8 were rewritten on 18 December: block 1 in the first person, block 8 for the two new results on the last slide.
 
-**Slide 1, cover.** Fill the Gaps, by Jason Marolany. Scanning microscopes are slow, and living cells move while we scan them. So we measure only some of the lines, fill in the rest, and say how sure we are of each pixel.
+**Slide 1, cover.** I'm Jason Marolany, and this is Fill the Gaps. Scanning microscopes are slow, and living cells move while we scan them. So we measure only some of the lines, fill in the rest, and say how sure we are of each pixel.
 
 **Slide 2, data.** We train on four ion conductance microscopy scenes, and test on two others. A whole neuron dataset is kept out. Graphene images test a second technique. Masks and metrics come from the official scripts.
 

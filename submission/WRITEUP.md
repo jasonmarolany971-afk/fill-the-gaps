@@ -44,4 +44,4 @@ Each network was trained in 28 to 40 minutes on a laptop (Apple M4).
 - The repository holds the code, the trained weights, the logs, the results and a demo notebook. The README gives the command for each result.
 - External code and data: official starter kit, Zenodo record 24306933, challenge 2.2 video, and open-source Python libraries. No pretrained model was used.
 - The first project files date from 16 December 2026, during the hackathon.
-- The code, the experiments and the drafts were produced with Claude Code (Anthropic), an AI coding assistant, at the request of the author.
+- The code, the experiments and the drafts were produced with Claude Code (Anthropic), an AI coding assistant, at the request of the author. The author recorded the video narration.
